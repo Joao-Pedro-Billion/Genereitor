@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Editor de Blocos</title>
+    <title>Editor de Blocos Completo</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         
@@ -24,6 +25,7 @@
             gap: 12px;
             z-index: 1000;
             border-bottom: 1px solid rgba(255,255,255,0.2);
+            flex-wrap: wrap;
         }
 
         .btn {
@@ -54,6 +56,7 @@
             background-size: 50px 50px;
         }
 
+        /* BLOCO DE TEXTO */
         .block {
             position: absolute;
             width: 280px;
@@ -65,19 +68,144 @@
             overflow: hidden;
         }
 
+        /* BLOCO DE PDF */
         .pdf-block {
             position: absolute;
-            width: 450px;
+            width: 500px;
             background: linear-gradient(145deg, #1a1a2e 0%, #16213e 100%);
             border-radius: 20px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 0 2px rgba(102,126,234,0.3);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
             cursor: move;
             z-index: 10;
             overflow: hidden;
             border: 1px solid rgba(102,126,234,0.2);
         }
 
-        .block-header {
+        /* BLOCO DE TÍTULO/CENTRAL */
+        .title-block {
+            position: absolute;
+            min-width: 200px;
+            padding: 20px 40px;
+            background: linear-gradient(135deg, var(--block-color, #667eea) 0%, var(--block-color-dark, #764ba2) 100%);
+            border-radius: 50px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            cursor: move;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 3px solid rgba(255,255,255,0.3);
+        }
+
+        .title-block .block-title {
+            text-align: center;
+            font-size: 20px;
+            font-weight: 700;
+            color: white;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            border: none;
+            background: transparent;
+            outline: none;
+            width: 100%;
+        }
+
+        .title-block .delete-btn {
+            top: -10px;
+            right: -10px;
+        }
+
+        /* BLOCO DE CHECKLIST/MARCADORES */
+        .checklist-block {
+            position: absolute;
+            width: 320px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            cursor: move;
+            z-index: 10;
+            overflow: hidden;
+        }
+
+        .checklist-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 15px;
+            background: linear-gradient(135deg, var(--block-color, #4CAF50) 0%, var(--block-color-dark, #45a049) 100%);
+            color: white;
+        }
+
+        .checklist-body {
+            padding: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .checklist-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            margin-bottom: 8px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .checklist-item:hover {
+            background: #e9ecef;
+        }
+
+        .checklist-item.completed {
+            background: #d4edda;
+            opacity: 0.8;
+        }
+
+        .checklist-item.completed .item-text {
+            text-decoration: line-through;
+            color: #666;
+        }
+
+        .checklist-checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: #4CAF50;
+        }
+
+        .item-text {
+            flex: 1;
+            border: none;
+            background: transparent;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .add-item-btn {
+            width: 100%;
+            padding: 10px;
+            margin-top: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .remove-item {
+            background: #ff4757;
+            color: white;
+            border: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        /* HEADER COM SELETOR DE COR */
+        .block-header, .pdf-header, .checklist-header {
             display: flex;
             align-items: center;
             gap: 10px;
@@ -87,7 +215,9 @@
             position: relative;
         }
 
-        .pdf-block .block-header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .pdf-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
 
         .block-title {
             flex: 1;
@@ -99,18 +229,64 @@
             outline: none;
         }
 
+        /* SELETOR DE COR */
+        .color-picker-container {
+            position: relative;
+        }
+
         .color-btn {
-            width: 24px; height: 24px;
+            width: 28px;
+            height: 28px;
             border-radius: 50%;
-            border: 2px solid rgba(255,255,255,0.5);
+            border: 3px solid rgba(255,255,255,0.5);
             cursor: pointer;
             background: white;
+            transition: transform 0.2s;
+        }
+
+        .color-btn:hover {
+            transform: scale(1.2);
+        }
+
+        .color-popup {
+            position: absolute;
+            top: 35px;
+            right: 0;
+            background: white;
+            border-radius: 12px;
+            padding: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            display: none;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 6px;
+            z-index: 100;
+            width: 200px;
+        }
+
+        .color-popup.show {
+            display: grid;
+        }
+
+        .color-option {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: transform 0.2s;
+        }
+
+        .color-option:hover {
+            transform: scale(1.2);
+            border-color: #333;
         }
 
         .delete-btn {
             position: absolute;
-            top: -8px; right: -8px;
-            width: 24px; height: 24px;
+            top: -8px;
+            right: -8px;
+            width: 24px;
+            height: 24px;
             background: #ff4757;
             color: white;
             border: none;
@@ -121,10 +297,15 @@
             z-index: 20;
         }
 
-        .block:hover .delete-btn, .pdf-block:hover .delete-btn { display: block; }
+        .block:hover .delete-btn, 
+        .pdf-block:hover .delete-btn,
+        .title-block:hover .delete-btn,
+        .checklist-block:hover .delete-btn {
+            display: block;
+        }
 
         .block-body { padding: 15px; }
-        .pdf-block .block-body { padding: 0; }
+        .pdf-block .block-body { padding: 0; background: #0f0f23; }
 
         textarea {
             width: 100%;
@@ -134,25 +315,197 @@
             font-size: 14px;
             resize: vertical;
             font-family: inherit;
+            margin-bottom: 10px;
         }
 
         textarea:focus { border-color: #667eea; outline: none; }
 
-        .pdf-upload {
-            padding: 30px;
-            text-align: center;
-            border: 2px dashed rgba(102,126,234,0.5);
-            border-radius: 12px;
-            margin: 20px;
-            cursor: pointer;
-            color: #888;
+        /* PDF ESPECÍFICO */
+        .pdf-description {
+            padding: 15px 20px;
+            background: rgba(255,255,255,0.03);
+            border-top: 1px solid rgba(255,255,255,0.05);
         }
 
-        .pdf-upload:hover { border-color: #667eea; background: rgba(102,126,234,0.1); }
+        .pdf-description textarea {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #e0e0e0;
+            min-height: 80px;
+        }
 
+        .pdf-description textarea::placeholder {
+            color: #666;
+        }
+
+        .book-cover {
+            width: 100%;
+            height: 280px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .book-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .book-cover-placeholder {
+            font-size: 80px;
+            margin-bottom: 10px;
+        }
+
+        .book-cover-text {
+            font-size: 16px;
+            font-weight: 600;
+            color: white;
+            text-align: center;
+            padding: 0 20px;
+        }
+
+        .pdf-reader {
+            display: none;
+            background: #1a1a2e;
+        }
+
+        .pdf-reader.active {
+            display: block;
+        }
+
+        .pdf-canvas-container {
+            width: 100%;
+            height: 500px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #0f0f23;
+            position: relative;
+        }
+
+        .pdf-canvas {
+            max-width: 100%;
+            max-height: 100%;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+
+        .reader-controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 20px;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-top: 1px solid rgba(102,126,234,0.2);
+        }
+
+        .page-nav {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .nav-btn {
+            background: rgba(102,126,234,0.3);
+            border: none;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.3s;
+        }
+
+        .nav-btn:hover {
+            background: #667eea;
+            transform: scale(1.1);
+        }
+
+        .page-info {
+            color: #a0a0a0;
+            font-size: 14px;
+        }
+
+        .page-info span {
+            color: #667eea;
+            font-weight: 700;
+            font-size: 18px;
+        }
+
+        .reader-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .action-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .action-btn.bookmark-saved {
+            background: #4CAF50;
+        }
+
+        .reading-progress {
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.03);
+            border-top: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.3s;
+        }
+
+        .progress-text {
+            font-size: 11px;
+            color: #888;
+            margin-top: 5px;
+            text-align: center;
+        }
+
+        .pdf-meta {
+            padding: 12px 20px;
+            background: rgba(255,255,255,0.02);
+            border-top: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .pdf-meta input {
+            width: 100%;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 6px;
+            padding: 8px 12px;
+            color: #e0e0e0;
+            font-size: 13px;
+        }
+
+        /* PONTOS DE CONEXÃO */
         .connection-point {
             position: absolute;
-            width: 16px; height: 16px;
+            width: 16px;
+            height: 16px;
             background: var(--block-color, #667eea);
             border-radius: 50%;
             cursor: crosshair;
@@ -216,6 +569,26 @@
         }
 
         .toast.show { transform: translateY(0); opacity: 1; }
+
+        .pdf-loading {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            color: #667eea;
+            font-size: 14px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(102,126,234,0.3);
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
     </style>
 </head>
 <body>
@@ -223,7 +596,9 @@
         <button class="btn btn-primary" onclick="toggleMenu()">➕ Novo Bloco</button>
         <div class="type-menu" id="typeMenu">
             <div class="type-option" onclick="createBlock('text')">📝 Bloco de Texto</div>
-            <div class="type-option" onclick="createBlock('pdf')">📄 Leitor de PDF</div>
+            <div class="type-option" onclick="createBlock('pdf')">📚 Leitor de PDF</div>
+            <div class="type-option" onclick="createBlock('title')">⭐ Bloco de Título</div>
+            <div class="type-option" onclick="createBlock('checklist')">✅ Checklist</div>
         </div>
         <button class="btn btn-secondary" onclick="saveData()">💾 Salvar</button>
         <button class="btn btn-secondary" onclick="loadData()">📂 Carregar</button>
@@ -242,6 +617,8 @@
     <div class="toast" id="toast"></div>
 
     <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
         let blocks = [];
         let connections = [];
         let blockCounter = 0;
@@ -252,7 +629,15 @@
         let connectStart = null;
         let tempLine = null;
 
-        const colors = ['#667eea','#764ba2','#f093fb','#f5576c','#4facfe','#00f2fe','#43e97b','#fa709a','#fee140','#30cfd0'];
+        // PALETA DE CORES COMPLETA
+        const colorPalette = [
+            '#667eea', '#764ba2', '#f093fb', '#f5576c', '#4facfe',
+            '#00f2fe', '#43e97b', '#38f9d7', '#fa709a', '#fee140',
+            '#30cfd0', '#330867', '#a8edea', '#fed6e3', '#d299c2',
+            '#fef9d7', '#89f7fe', '#66a6ff', '#fd79a8', '#e17055',
+            '#ff6b6b', '#4ecdc4', '#44a08d', '#093028', '#d4fc79',
+            '#96e6a1', '#ffecd2', '#fcb69f', '#ff8a80', '#ea6100'
+        ];
 
         function showToast(msg) {
             const t = document.getElementById('toast');
@@ -262,74 +647,179 @@
         }
 
         function toggleMenu() {
-            const menu = document.getElementById('typeMenu');
-            menu.classList.toggle('show');
+            document.getElementById('typeMenu').classList.toggle('show');
         }
 
-        function createBlock(type) {
-            // Fecha menu
+        // GERAR HTML DO SELETOR DE COR
+        function getColorPickerHTML(id, currentColor) {
+            let html = '<div class="color-picker-container">';
+            html += '<div class="color-btn" style="background:' + currentColor + '" onclick="toggleColorPopup(\'' + id + '\', event)"></div>';
+            html += '<div class="color-popup" id="color-popup-' + id + '">';
+            colorPalette.forEach(function(color) {
+                html += '<div class="color-option" style="background:' + color + '" onclick="changeBlockColor(\'' + id + '\', \'' + color + '\')"></div>';
+            });
+            html += '</div></div>';
+            return html;
+        }
+
+        function createBlock(type, x, y, data) {
             document.getElementById('typeMenu').classList.remove('show');
             
-            // Cria ID e posição
-            const id = 'block-' + Date.now() + '-' + blockCounter++;
-            const x = 100 + Math.random() * 300;
-            const y = 100 + Math.random() * 200;
-            const color = colors[Math.floor(Math.random() * colors.length)];
+            const id = data && data.id ? data.id : 'block-' + Date.now() + '-' + (blockCounter++);
+            const posX = x || (100 + Math.random() * 300);
+            const posY = y || (100 + Math.random() * 200);
+            const color = data && data.color ? data.color : colorPalette[Math.floor(Math.random() * colorPalette.length)];
             
-            // Cria elemento DIV
             const div = document.createElement('div');
             div.id = id;
-            div.style.left = x + 'px';
-            div.style.top = y + 'px';
+            div.style.left = posX + 'px';
+            div.style.top = posY + 'px';
             div.style.setProperty('--block-color', color);
-            div.style.setProperty('--block-color-dark', color);
+            div.style.setProperty('--block-color-dark', adjustColor(color, -30));
             
-            // HTML baseado no tipo
             if (type === 'pdf') {
+                // BLOCO DE PDF COM DESCRIÇÃO E RESUMO
                 div.className = 'pdf-block';
+                const hasPDF = data && data.pdfData;
+                const currentPage = data && data.currentPage ? data.currentPage : 1;
+                
                 div.innerHTML = 
                     '<button class="delete-btn" onclick="deleteBlock(\'' + id + '\')">✕</button>' +
                     '<div class="connection-point input" data-block="' + id + '"></div>' +
                     '<div class="connection-point output" data-block="' + id + '"></div>' +
-                    '<div class="block-header">' +
+                    
+                    // Header com seletor de cor
+                    '<div class="pdf-header">' +
                         '<span>📚</span>' +
-                        '<input type="text" class="block-title" placeholder="Título do Livro">' +
-                        '<span style="background:rgba(255,255,255,0.2);padding:2px 8px;border-radius:10px;font-size:11px">PDF</span>' +
+                        '<input type="text" class="block-title" placeholder="Título do Livro" value="' + (data && data.title ? data.title : '') + '">' +
+                        getColorPickerHTML(id, color) +
                     '</div>' +
-                    '<div class="block-body">' +
-                        '<div class="pdf-upload" onclick="loadPDF(\'' + id + '\')">' +
-                            '<div style="font-size:40px;margin-bottom:10px">📁</div>' +
-                            '<div style="font-weight:600;color:#e0e0e0">Clique para carregar PDF</div>' +
+                    
+                    // Capa do livro
+                    '<div class="book-cover" id="cover-' + id + '" onclick="openReader(\'' + id + '\')">' +
+                        '<div class="book-cover-placeholder" id="cover-icon-' + id + '">📖</div>' +
+                        '<div class="book-cover-text" id="cover-text-' + id + '">' + (hasPDF ? 'Clique para ler' : 'Clique para carregar PDF') + '</div>' +
+                        '<img id="cover-img-' + id + '" style="display:none;position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;">' +
+                    '</div>' +
+                    
+                    // Leitor de PDF
+                    '<div class="pdf-reader" id="reader-' + id + '">' +
+                        '<div class="pdf-canvas-container" id="canvas-container-' + id + '">' +
+                            '<div class="pdf-loading" id="loading-' + id + '">' +
+                                '<div class="spinner"></div>' +
+                                '<div>Carregando PDF...</div>' +
+                            '</div>' +
+                            '<canvas class="pdf-canvas" id="pdf-canvas-' + id + '"></canvas>' +
                         '</div>' +
+                        '<div class="reader-controls">' +
+                            '<div class="page-nav">' +
+                                '<button class="nav-btn" onclick="prevPage(\'' + id + '\')">◀</button>' +
+                                '<div class="page-info">Página <span id="page-num-' + id + '">' + currentPage + '</span> de <span id="page-count-' + id + '">0</span></div>' +
+                                '<button class="nav-btn" onclick="nextPage(\'' + id + '\')">▶</button>' +
+                            '</div>' +
+                            '<div class="reader-actions">' +
+                                '<button class="action-btn ' + (data && data.bookmarkPage ? 'bookmark-saved' : '') + '" id="bookmark-btn-' + id + '" onclick="toggleBookmark(\'' + id + '\')">' +
+                                    (data && data.bookmarkPage ? '🔖 Pág. ' + data.bookmarkPage : '🔖 Salvar') +
+                                '</button>' +
+                                '<button class="action-btn" onclick="closeReader(\'' + id + '\')">✕ Fechar</button>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="reading-progress">' +
+                            '<div class="progress-bar">' +
+                                '<div class="progress-fill" id="progress-' + id + '" style="width:0%"></div>' +
+                            '</div>' +
+                            '<div class="progress-text" id="progress-text-' + id + '">0% lido</div>' +
+                        '</div>' +
+                    '</div>' +
+                    
+                    // Descrição/Resumo do livro
+                    '<div class="pdf-description">' +
+                        '<textarea id="desc-' + id + '" placeholder="📝 O que achei do livro... (minha opinião, avaliação)" onchange="updateDescription(\'' + id + '\', this.value)">' + (data && data.description ? data.description : '') + '</textarea>' +
+                        '<textarea id="summary-' + id + '" placeholder="📋 Resumo do livro... (pontos principais, ideias-chave)" onchange="updateSummary(\'' + id + '\', this.value)">' + (data && data.summary ? data.summary : '') + '</textarea>' +
+                    '</div>' +
+                    
+                    // Meta info
+                    '<div class="pdf-meta">' +
+                        '<input type="text" id="author-' + id + '" placeholder="✍️ Autor do livro..." value="' + (data && data.author ? data.author : '') + '" onchange="updateAuthor(\'' + id + '\', this.value)">' +
                     '</div>';
+                    
+            } else if (type === 'title') {
+                // BLOCO DE TÍTULO/CENTRAL
+                div.className = 'title-block';
+                div.innerHTML = 
+                    '<button class="delete-btn" onclick="deleteBlock(\'' + id + '\')">✕</button>' +
+                    '<div class="connection-point input" data-block="' + id + '"></div>' +
+                    '<div class="connection-point output" data-block="' + id + '"></div>' +
+                    getColorPickerHTML(id, color) +
+                    '<input type="text" class="block-title" placeholder="Título Central" value="' + (data && data.title ? data.title : '') + '" style="text-align:center;">';
+                    
+            } else if (type === 'checklist') {
+                // BLOCO DE CHECKLIST
+                div.className = 'checklist-block';
+                const items = data && data.checklistItems ? data.checklistItems : [];
+                
+                let itemsHTML = '';
+                items.forEach(function(item, index) {
+                    itemsHTML += 
+                        '<div class="checklist-item ' + (item.completed ? 'completed' : '') + '" id="item-' + id + '-' + index + '">' +
+                            '<input type="checkbox" class="checklist-checkbox" ' + (item.completed ? 'checked' : '') + ' onchange="toggleItem(\'' + id + '\', ' + index + ')">' +
+                            '<input type="text" class="item-text" value="' + (item.text || '') + '" onchange="updateItem(\'' + id + '\', ' + index + ', this.value)" placeholder="Nova tarefa...">' +
+                            '<button class="remove-item" onclick="removeItem(\'' + id + '\', ' + index + ')">✕</button>' +
+                        '</div>';
+                });
+                
+                div.innerHTML = 
+                    '<button class="delete-btn" onclick="deleteBlock(\'' + id + '\')">✕</button>' +
+                    '<div class="connection-point input" data-block="' + id + '"></div>' +
+                    '<div class="connection-point output" data-block="' + id + '"></div>' +
+                    
+                    '<div class="checklist-header">' +
+                        '<span>✅</span>' +
+                        '<input type="text" class="block-title" placeholder="Nome do Checklist" value="' + (data && data.title ? data.title : '') + '">' +
+                        getColorPickerHTML(id, color) +
+                    '</div>' +
+                    
+                    '<div class="checklist-body" id="checklist-body-' + id + '">' +
+                        itemsHTML +
+                        '<button class="add-item-btn" onclick="addItem(\'' + id + '\')">➕ Adicionar Item</button>' +
+                    '</div>';
+                    
             } else {
+                // BLOCO DE TEXTO NORMAL
                 div.className = 'block';
                 div.innerHTML = 
                     '<button class="delete-btn" onclick="deleteBlock(\'' + id + '\')">✕</button>' +
                     '<div class="connection-point input" data-block="' + id + '"></div>' +
                     '<div class="connection-point output" data-block="' + id + '"></div>' +
+                    
                     '<div class="block-header">' +
                         '<span>📝</span>' +
-                        '<input type="text" class="block-title" placeholder="Título">' +
-                        '<div class="color-btn" style="background:' + color + '" onclick="changeColor(\'' + id + '\', event)"></div>' +
+                        '<input type="text" class="block-title" placeholder="Título" value="' + (data && data.title ? data.title : '') + '">' +
+                        getColorPickerHTML(id, color) +
                     '</div>' +
+                    
                     '<div class="block-body">' +
-                        '<textarea placeholder="Digite seu conteúdo aqui..." style="min-height:100px"></textarea>' +
+                        '<textarea placeholder="Digite seu conteúdo..." style="min-height:100px">' + (data && data.content ? data.content : '') + '</textarea>' +
                     '</div>';
             }
             
-            // Adiciona ao canvas
             document.getElementById('canvas').appendChild(div);
             
-            // Evento de arrastar
+            // Eventos
             div.addEventListener('mousedown', function(e) {
-                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || 
-                    e.target.tagName === 'BUTTON' || e.target.classList.contains('color-btn') ||
-                    e.target.classList.contains('connection-point') || e.target.classList.contains('pdf-upload')) return;
+                if (e.target.closest('.color-popup') ||
+                    e.target.closest('.color-btn') ||
+                    e.target.closest('.book-cover') ||
+                    e.target.closest('.pdf-reader') ||
+                    e.target.closest('.checklist-body') ||
+                    e.target.tagName === 'INPUT' ||
+                    e.target.tagName === 'TEXTAREA' ||
+                    e.target.tagName === 'BUTTON' ||
+                    e.target.tagName === 'CANVAS' ||
+                    e.target.classList.contains('connection-point')) return;
                 startDrag(e, div);
             });
             
-            // Eventos de conexão
             const outPoint = div.querySelector('.connection-point.output');
             if (outPoint) {
                 outPoint.addEventListener('mousedown', function(e) {
@@ -346,12 +836,384 @@
                 });
             }
             
-            // Salva referência
-            blocks.push({id: id, element: div, type: type, x: x, y: y, color: color});
+            // Dados do bloco
+            const blockData = {
+                id: id,
+                element: div,
+                type: type,
+                x: posX,
+                y: posY,
+                color: color,
+                pdfData: data && data.pdfData ? data.pdfData : null,
+                pdfName: data && data.pdfName ? data.pdfName : null,
+                currentPage: data && data.currentPage ? data.currentPage : 1,
+                totalPages: data && data.totalPages ? data.totalPages : 0,
+                bookmarkPage: data && data.bookmarkPage ? data.bookmarkPage : null,
+                author: data && data.author ? data.author : '',
+                description: data && data.description ? data.description : '',
+                summary: data && data.summary ? data.summary : '',
+                checklistItems: data && data.checklistItems ? data.checklistItems : [],
+                pdfDoc: null
+            };
             
-            showToast(type === 'pdf' ? '📚 Bloco PDF criado!' : '📝 Bloco criado!');
+            blocks.push(blockData);
+            
+            if (type === 'pdf' && data && data.pdfData) {
+                setTimeout(function() {
+                    loadPDFCover(id, data.pdfData);
+                }, 100);
+            }
+            
+            const typeNames = {text: 'Texto', pdf: 'Livro', title: 'Título', checklist: 'Checklist'};
+            showToast('✨ Bloco de ' + typeNames[type] + ' criado!');
         }
 
+        // FUNÇÕES DE COR
+        function toggleColorPopup(id, event) {
+            event.stopPropagation();
+            const popup = document.getElementById('color-popup-' + id);
+            if (!popup) return;
+            
+            // Fecha outros popups
+            document.querySelectorAll('.color-popup').forEach(function(p) {
+                if (p !== popup) p.classList.remove('show');
+            });
+            
+            popup.classList.toggle('show');
+        }
+
+        function changeBlockColor(id, newColor) {
+            const block = blocks.find(b => b.id === id);
+            if (!block) return;
+            
+            block.color = newColor;
+            const element = document.getElementById(id);
+            
+            element.style.setProperty('--block-color', newColor);
+            element.style.setProperty('--block-color-dark', adjustColor(newColor, -30));
+            
+            // Atualiza pontos de conexão
+            const points = element.querySelectorAll('.connection-point');
+            points.forEach(function(p) {
+                p.style.background = newColor;
+            });
+            
+            // Fecha popup
+            const popup = document.getElementById('color-popup-' + id);
+            if (popup) popup.classList.remove('show');
+            
+            // Atualiza botão de cor
+            const colorBtn = element.querySelector('.color-btn');
+            if (colorBtn) colorBtn.style.background = newColor;
+            
+            showToast('🎨 Cor alterada!');
+        }
+
+        function adjustColor(color, amount) {
+            const hex = color.replace('#', '');
+            const r = Math.max(0, Math.min(255, parseInt(hex.substr(0, 2), 16) + amount));
+            const g = Math.max(0, Math.min(255, parseInt(hex.substr(2, 2), 16) + amount));
+            const b = Math.max(0, Math.min(255, parseInt(hex.substr(4, 2), 16) + amount));
+            return '#' + r.toString(16).padStart(2, '0') + g.toString(16).padStart(2, '0') + b.toString(16).padStart(2, '0');
+        }
+
+        // FUNÇÕES DO PDF
+        function updateDescription(id, value) {
+            const block = blocks.find(b => b.id === id);
+            if (block) block.description = value;
+        }
+
+        function updateSummary(id, value) {
+            const block = blocks.find(b => b.id === id);
+            if (block) block.summary = value;
+        }
+
+        function updateAuthor(id, value) {
+            const block = blocks.find(b => b.id === id);
+            if (block) block.author = value;
+        }
+
+        // FUNÇÕES DO CHECKLIST
+        function addItem(id) {
+            const block = blocks.find(b => b.id === id);
+            if (!block) return;
+            
+            if (!block.checklistItems) block.checklistItems = [];
+            
+            const newItem = {text: '', completed: false};
+            block.checklistItems.push(newItem);
+            
+            const index = block.checklistItems.length - 1;
+            const body = document.getElementById('checklist-body-' + id);
+            
+            const itemDiv = document.createElement('div');
+            itemDiv.className = 'checklist-item';
+            itemDiv.id = 'item-' + id + '-' + index;
+            itemDiv.innerHTML = 
+                '<input type="checkbox" class="checklist-checkbox" onchange="toggleItem(\'' + id + '\', ' + index + ')">' +
+                '<input type="text" class="item-text" value="" onchange="updateItem(\'' + id + '\', ' + index + ', this.value)" placeholder="Nova tarefa...">' +
+                '<button class="remove-item" onclick="removeItem(\'' + id + '\', ' + index + ')">✕</button>';
+            
+            // Insere antes do botão de adicionar
+            const addBtn = body.querySelector('.add-item-btn');
+            body.insertBefore(itemDiv, addBtn);
+        }
+
+        function toggleItem(id, index) {
+            const block = blocks.find(b => b.id === id);
+            if (!block || !block.checklistItems[index]) return;
+            
+            const checkbox = document.querySelector('#item-' + id + '-' + index + ' .checklist-checkbox');
+            block.checklistItems[index].completed = checkbox.checked;
+            
+            const itemDiv = document.getElementById('item-' + id + '-' + index);
+            if (checkbox.checked) {
+                itemDiv.classList.add('completed');
+            } else {
+                itemDiv.classList.remove('completed');
+            }
+        }
+
+        function updateItem(id, index, value) {
+            const block = blocks.find(b => b.id === id);
+            if (block && block.checklistItems[index]) {
+                block.checklistItems[index].text = value;
+            }
+        }
+
+        function removeItem(id, index) {
+            const block = blocks.find(b => b.id === id);
+            if (!block) return;
+            
+            block.checklistItems.splice(index, 1);
+            
+            // Re-renderiza todos os itens
+            const body = document.getElementById('checklist-body-' + id);
+            const addBtn = body.querySelector('.add-item-btn');
+            
+            // Remove todos os itens atuais
+            body.querySelectorAll('.checklist-item').forEach(function(item) {
+                item.remove();
+            });
+            
+            // Re-adiciona na ordem correta
+            block.checklistItems.forEach(function(item, newIndex) {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'checklist-item' + (item.completed ? ' completed' : '');
+                itemDiv.id = 'item-' + id + '-' + newIndex;
+                itemDiv.innerHTML = 
+                    '<input type="checkbox" class="checklist-checkbox" ' + (item.completed ? 'checked' : '') + ' onchange="toggleItem(\'' + id + '\', ' + newIndex + ')">' +
+                    '<input type="text" class="item-text" value="' + (item.text || '') + '" onchange="updateItem(\'' + id + '\', ' + newIndex + ', this.value)" placeholder="Nova tarefa...">' +
+                    '<button class="remove-item" onclick="removeItem(\'' + id + '\', ' + newIndex + ')">✕</button>';
+                body.insertBefore(itemDiv, addBtn);
+            });
+        }
+
+        // FUNÇÕES DO LEITOR PDF (mantidas do código anterior)
+        async function loadPDFCover(id, pdfData) {
+            try {
+                const block = blocks.find(b => b.id === id);
+                if (!block) return;
+                
+                const loadingTask = pdfjsLib.getDocument(pdfData);
+                const pdf = await loadingTask.promise;
+                
+                block.pdfDoc = pdf;
+                block.totalPages = pdf.numPages;
+                
+                const pageCountEl = document.getElementById('page-count-' + id);
+                if (pageCountEl) pageCountEl.textContent = pdf.numPages;
+                
+                const page = await pdf.getPage(1);
+                const viewport = page.getViewport({ scale: 0.5 });
+                
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                
+                await page.render({
+                    canvasContext: ctx,
+                    viewport: viewport
+                }).promise;
+                
+                const coverImg = document.getElementById('cover-img-' + id);
+                const coverIcon = document.getElementById('cover-icon-' + id);
+                const coverText = document.getElementById('cover-text-' + id);
+                
+                if (coverImg) {
+                    coverImg.src = canvas.toDataURL();
+                    coverImg.style.display = 'block';
+                    if (coverIcon) coverIcon.style.display = 'none';
+                    if (coverText) {
+                        coverText.textContent = 'Clique para ler o livro';
+                        coverText.style.position = 'absolute';
+                        coverText.style.bottom = '20px';
+                        coverText.style.background = 'rgba(0,0,0,0.7)';
+                        coverText.style.padding = '8px 16px';
+                        coverText.style.borderRadius = '20px';
+                    }
+                }
+                
+                updateProgress(id);
+                
+            } catch (error) {
+                console.error('Erro:', error);
+            }
+        }
+
+        async function openReader(id) {
+            const block = blocks.find(b => b.id === id);
+            if (!block || !block.pdfData) {
+                selectPDF(id);
+                return;
+            }
+            
+            const cover = document.getElementById('cover-' + id);
+            const reader = document.getElementById('reader-' + id);
+            
+            if (cover) cover.style.display = 'none';
+            if (reader) reader.classList.add('active');
+            
+            if (!block.pdfDoc) {
+                await loadPDFCover(id, block.pdfData);
+            }
+            
+            renderPage(id, block.currentPage);
+        }
+
+        function closeReader(id) {
+            const cover = document.getElementById('cover-' + id);
+            const reader = document.getElementById('reader-' + id);
+            if (cover) cover.style.display = 'flex';
+            if (reader) reader.classList.remove('active');
+        }
+
+        function selectPDF(id) {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.pdf';
+            input.onchange = async function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                
+                const reader = new FileReader();
+                reader.onload = async function(evt) {
+                    const pdfData = evt.target.result;
+                    const block = blocks.find(b => b.id === id);
+                    if (block) {
+                        block.pdfData = pdfData;
+                        block.pdfName = file.name;
+                        block.currentPage = 1;
+                    }
+                    
+                    await loadPDFCover(id, pdfData);
+                    openReader(id);
+                    showToast('📚 ' + file.name + ' carregado!');
+                };
+                reader.readAsDataURL(file);
+            };
+            input.click();
+        }
+
+        async function renderPage(id, pageNum) {
+            const block = blocks.find(b => b.id === id);
+            if (!block || !block.pdfDoc) return;
+            
+            try {
+                const loading = document.getElementById('loading-' + id);
+                const canvas = document.getElementById('pdf-canvas-' + id);
+                
+                if (loading) loading.style.display = 'block';
+                if (canvas) canvas.style.display = 'none';
+                
+                const page = await block.pdfDoc.getPage(pageNum);
+                
+                const container = document.getElementById('canvas-container-' + id);
+                const containerWidth = container ? container.clientWidth - 40 : 460;
+                const containerHeight = container ? container.clientHeight - 40 : 460;
+                
+                const viewport = page.getViewport({ scale: 1 });
+                const scale = Math.min(containerWidth / viewport.width, containerHeight / viewport.height, 1.5);
+                const scaledViewport = page.getViewport({ scale: scale });
+                
+                canvas.width = scaledViewport.width;
+                canvas.height = scaledViewport.height;
+                
+                const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                await page.render({
+                    canvasContext: ctx,
+                    viewport: scaledViewport
+                }).promise;
+                
+                if (loading) loading.style.display = 'none';
+                if (canvas) canvas.style.display = 'block';
+                
+                block.currentPage = pageNum;
+                const pageNumEl = document.getElementById('page-num-' + id);
+                if (pageNumEl) pageNumEl.textContent = pageNum;
+                
+                updateProgress(id);
+                
+            } catch (error) {
+                console.error('Erro:', error);
+            }
+        }
+
+        function nextPage(id) {
+            const block = blocks.find(b => b.id === id);
+            if (!block || !block.pdfDoc) return;
+            if (block.currentPage < block.totalPages) {
+                renderPage(id, block.currentPage + 1);
+            }
+        }
+
+        function prevPage(id) {
+            const block = blocks.find(b => b.id === id);
+            if (!block || !block.pdfDoc) return;
+            if (block.currentPage > 1) {
+                renderPage(id, block.currentPage - 1);
+            }
+        }
+
+        function updateProgress(id) {
+            const block = blocks.find(b => b.id === id);
+            if (!block || !block.totalPages) return;
+            
+            const progress = (block.currentPage / block.totalPages) * 100;
+            const progressFill = document.getElementById('progress-' + id);
+            const progressText = document.getElementById('progress-text-' + id);
+            
+            if (progressFill) progressFill.style.width = progress + '%';
+            if (progressText) progressText.textContent = Math.round(progress) + '% lido (página ' + block.currentPage + ' de ' + block.totalPages + ')';
+        }
+
+        function toggleBookmark(id) {
+            const block = blocks.find(b => b.id === id);
+            if (!block) return;
+            
+            const btn = document.getElementById('bookmark-btn-' + id);
+            
+            if (block.bookmarkPage === block.currentPage) {
+                block.bookmarkPage = null;
+                if (btn) {
+                    btn.classList.remove('bookmark-saved');
+                    btn.textContent = '🔖 Salvar';
+                }
+                showToast('🔖 Marcador removido');
+            } else {
+                block.bookmarkPage = block.currentPage;
+                if (btn) {
+                    btn.classList.add('bookmark-saved');
+                    btn.textContent = '🔖 Pág. ' + block.currentPage;
+                }
+                showToast('🔖 Salvou na página ' + block.currentPage);
+            }
+        }
+
+        // FUNÇÕES DE ARRASTAR E CONECTAR
         function startDrag(e, block) {
             isDragging = true;
             selectedBlock = block;
@@ -478,72 +1340,78 @@
             showToast('🗑️ Removido');
         }
 
-        function changeColor(id, e) {
-            e.stopPropagation();
-            const newColor = colors[Math.floor(Math.random() * colors.length)];
-            const block = document.getElementById(id);
-            block.style.setProperty('--block-color', newColor);
-            const points = block.querySelectorAll('.connection-point');
-            points.forEach(function(p) { p.style.background = newColor; });
-            showToast('🎨 Cor alterada!');
-        }
-
-        function loadPDF(id) {
-            const input = document.createElement('input');
-            input.type = 'file';
-            input.accept = '.pdf';
-            input.onchange = function(e) {
-                const file = e.target.files[0];
-                if (!file) return;
-                const reader = new FileReader();
-                reader.onload = function(evt) {
-                    const uploadDivs = document.querySelectorAll('#' + id + ' .pdf-upload');
-                    if (uploadDivs.length > 0) {
-                        uploadDivs[0].innerHTML = '<div style="font-size:40px">📖</div><div style="color:#4CAF50;font-weight:600">' + file.name + '</div>';
-                    }
-                    showToast('📚 ' + file.name + ' carregado!');
-                };
-                reader.readAsDataURL(file);
-            };
-            input.click();
-        }
-
+        // SALVAR E CARREGAR
         function saveData() {
             const data = {
                 blocks: blocks.map(function(b) {
-                    return {
-                        id: b.id, type: b.type,
+                    const blockData = {
+                        id: b.id,
+                        type: b.type,
                         x: parseInt(b.element.style.left),
                         y: parseInt(b.element.style.top),
                         title: b.element.querySelector('.block-title') ? b.element.querySelector('.block-title').value : '',
                         color: b.color
                     };
+                    
+                    if (b.type === 'text') {
+                        const textarea = b.element.querySelector('textarea');
+                        blockData.content = textarea ? textarea.value : '';
+                    }
+                    
+                    if (b.type === 'pdf') {
+                        blockData.pdfData = b.pdfData;
+                        blockData.pdfName = b.pdfName;
+                        blockData.currentPage = b.currentPage;
+                        blockData.totalPages = b.totalPages;
+                        blockData.bookmarkPage = b.bookmarkPage;
+                        blockData.author = b.author;
+                        
+                        const desc = document.getElementById('desc-' + b.id);
+                        const summary = document.getElementById('summary-' + b.id);
+                        blockData.description = desc ? desc.value : '';
+                        blockData.summary = summary ? summary.value : '';
+                    }
+                    
+                    if (b.type === 'checklist') {
+                        blockData.checklistItems = b.checklistItems;
+                    }
+                    
+                    return blockData;
                 }),
                 connections: connections
             };
-            localStorage.setItem('blockEditor', JSON.stringify(data));
+            
+            localStorage.setItem('blockEditorComplete', JSON.stringify(data));
             showToast('💾 Salvo!');
         }
 
         function loadData() {
-            const saved = localStorage.getItem('blockEditor');
+            const saved = localStorage.getItem('blockEditorComplete');
             if (!saved) { showToast('⚠️ Nada salvo'); return; }
+            
             const data = JSON.parse(saved);
             clearAll(false);
-            data.blocks.forEach(function(b) { createBlock(b.type); });
+            
+            data.blocks.forEach(function(b) {
+                createBlock(b.type, b.x, b.y, b);
+            });
+            
             setTimeout(function() {
-                data.connections.forEach(function(c) { drawConnection(c.id, c.from, c.to); });
-            }, 100);
+                data.connections.forEach(function(c) {
+                    drawConnection(c.id, c.from, c.to);
+                });
+            }, 500);
+            
             showToast('📂 Carregado!');
         }
 
         function exportData() {
-            const data = localStorage.getItem('blockEditor') || '{}';
+            const data = localStorage.getItem('blockEditorComplete') || '{}';
             const blob = new Blob([data], {type: 'application/json'});
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = 'projeto.json';
+            a.download = 'meu-projeto-completo.json';
             a.click();
             showToast('📤 Exportado!');
         }
@@ -551,24 +1419,30 @@
         function importData(input) {
             const file = input.files[0];
             if (!file) return;
+            
             const reader = new FileReader();
             reader.onload = function(e) {
-                localStorage.setItem('blockEditor', e.target.result);
+                localStorage.setItem('blockEditorComplete', e.target.result);
                 loadData();
             };
             reader.readAsText(file);
         }
 
         function clearAll(showMsg) {
-            document.querySelectorAll('.block, .pdf-block').forEach(function(b) { b.remove(); });
+            document.querySelectorAll('.block, .pdf-block, .title-block, .checklist-block').forEach(function(b) { b.remove(); });
             document.getElementById('connections').innerHTML = '';
             blocks = [];
             connections = [];
             if (showMsg !== false) showToast('🗑️ Limpo!');
         }
 
-        // Fecha menu ao clicar fora
+        // Fecha popups ao clicar fora
         document.addEventListener('click', function(e) {
+            if (!e.target.closest('.color-picker-container') && !e.target.closest('.color-btn')) {
+                document.querySelectorAll('.color-popup').forEach(function(p) {
+                    p.classList.remove('show');
+                });
+            }
             if (!e.target.closest('.toolbar')) {
                 document.getElementById('typeMenu').classList.remove('show');
             }
@@ -600,9 +1474,11 @@
 
         document.addEventListener('mouseup', function() { isPanning = false; });
 
-        // Inicia com um bloco
+        // Inicia com exemplos
         window.onload = function() {
-            createBlock('text');
+            createBlock('title', 300, 100, {title: '📚 Meus Livros'});
+            createBlock('pdf', 150, 250);
+            createBlock('checklist', 500, 250, {title: '✅ Leituras'});
         };
     </script>
 </body>
