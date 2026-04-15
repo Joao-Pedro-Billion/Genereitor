@@ -54,7 +54,6 @@
             background-size: 50px 50px;
         }
 
-        /* BLOCO TEXTO */
         .block {
             position: absolute;
             width: 280px;
@@ -66,7 +65,6 @@
             overflow: hidden;
         }
 
-        /* BLOCO PDF - DIFERENTE */
         .pdf-block {
             position: absolute;
             width: 450px;
@@ -135,7 +133,6 @@
             padding: 10px;
             font-size: 14px;
             resize: vertical;
-            margin-bottom: 10px;
             font-family: inherit;
         }
 
@@ -205,51 +202,6 @@
 
         .type-option:hover { background: #f0f4ff; }
 
-        /* PAINEL AJUDA - FUNCIONANDO */
-        .help-panel {
-            position: fixed;
-            bottom: 20px; left: 20px;
-            background: rgba(0,0,0,0.9);
-            color: white;
-            border-radius: 16px;
-            width: 300px;
-            z-index: 100;
-            overflow: hidden;
-            transition: all 0.3s;
-        }
-
-        .help-panel.minimized {
-            width: 60px !important;
-            height: 60px !important;
-            border-radius: 50% !important;
-        }
-
-        .help-panel.minimized .help-content { display: none !important; }
-
-        .help-header {
-            padding: 15px 20px;
-            background: rgba(102,126,234,0.3);
-            cursor: pointer;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .help-panel.minimized .help-header {
-            padding: 0 !important;
-            width: 60px !important;
-            height: 60px !important;
-            justify-content: center !important;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
-            border-radius: 50% !important;
-        }
-
-        .help-panel.minimized .help-title-text { display: none !important; }
-
-        .help-content { padding: 20px; font-size: 13px; line-height: 1.6; }
-
-        .help-content li { margin: 8px 0; list-style: none; }
-
         .toast {
             position: fixed;
             bottom: 30px; right: 30px;
@@ -287,22 +239,371 @@
         </div>
     </div>
 
-    <div class="help-panel" id="helpPanel">
-        <div class="help-header" onclick="toggleHelp()">
-            <span class="help-title-text">🎯 Como Usar</span>
-            <span id="helpIcon">▼</span>
-        </div>
-        <div class="help-content">
-            <ul>
-                <li>• <strong>➕ Novo Bloco:</strong> Crie blocos de texto ou PDF</li>
-                <li>• <strong>🖱️ Arrastar:</strong> Mova blocos pelo canvas</li>
-                <li>• <strong>🔗 Conectar:</strong> Arraste dos pontos laterais</li>
-                <li>• <strong>📄 PDF:</strong> Clique na área para carregar</li>
-                <li>• <strong>💾 Salvar:</strong> Salva no navegador</li>
-            </ul>
-        </div>
-    </div>
-
     <div class="toast" id="toast"></div>
 
     <script>
+        let blocks = [];
+        let connections = [];
+        let blockCounter = 0;
+        let selectedBlock = null;
+        let isDragging = false;
+        let dragOffset = {x:0, y:0};
+        let isConnecting = false;
+        let connectStart = null;
+        let tempLine = null;
+
+        const colors = ['#667eea','#764ba2','#f093fb','#f5576c','#4facfe','#00f2fe','#43e97b','#fa709a','#fee140','#30cfd0'];
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        function toggleMenu() {
+            const menu = document.getElementById('typeMenu');
+            menu.classList.toggle('show');
+        }
+
+        function createBlock(type) {
+            // Fecha menu
+            document.getElementById('typeMenu').classList.remove('show');
+            
+            // Cria ID e posição
+            const id = 'block-' + Date.now() + '-' + blockCounter++;
+            const x = 100 + Math.random() * 300;
+            const y = 100 + Math.random() * 200;
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            
+            // Cria elemento DIV
+            const div = document.createElement('div');
+            div.id = id;
+            div.style.left = x + 'px';
+            div.style.top = y + 'px';
+            div.style.setProperty('--block-color', color);
+            div.style.setProperty('--block-color-dark', color);
+            
+            // HTML baseado no tipo
+            if (type === 'pdf') {
+                div.className = 'pdf-block';
+                div.innerHTML = 
+                    '<button class="delete-btn" onclick="deleteBlock(\'' + id + '\')">✕</button>' +
+                    '<div class="connection-point input" data-block="' + id + '"></div>' +
+                    '<div class="connection-point output" data-block="' + id + '"></div>' +
+                    '<div class="block-header">' +
+                        '<span>📚</span>' +
+                        '<input type="text" class="block-title" placeholder="Título do Livro">' +
+                        '<span style="background:rgba(255,255,255,0.2);padding:2px 8px;border-radius:10px;font-size:11px">PDF</span>' +
+                    '</div>' +
+                    '<div class="block-body">' +
+                        '<div class="pdf-upload" onclick="loadPDF(\'' + id + '\')">' +
+                            '<div style="font-size:40px;margin-bottom:10px">📁</div>' +
+                            '<div style="font-weight:600;color:#e0e0e0">Clique para carregar PDF</div>' +
+                        '</div>' +
+                    '</div>';
+            } else {
+                div.className = 'block';
+                div.innerHTML = 
+                    '<button class="delete-btn" onclick="deleteBlock(\'' + id + '\')">✕</button>' +
+                    '<div class="connection-point input" data-block="' + id + '"></div>' +
+                    '<div class="connection-point output" data-block="' + id + '"></div>' +
+                    '<div class="block-header">' +
+                        '<span>📝</span>' +
+                        '<input type="text" class="block-title" placeholder="Título">' +
+                        '<div class="color-btn" style="background:' + color + '" onclick="changeColor(\'' + id + '\', event)"></div>' +
+                    '</div>' +
+                    '<div class="block-body">' +
+                        '<textarea placeholder="Digite seu conteúdo aqui..." style="min-height:100px"></textarea>' +
+                    '</div>';
+            }
+            
+            // Adiciona ao canvas
+            document.getElementById('canvas').appendChild(div);
+            
+            // Evento de arrastar
+            div.addEventListener('mousedown', function(e) {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || 
+                    e.target.tagName === 'BUTTON' || e.target.classList.contains('color-btn') ||
+                    e.target.classList.contains('connection-point') || e.target.classList.contains('pdf-upload')) return;
+                startDrag(e, div);
+            });
+            
+            // Eventos de conexão
+            const outPoint = div.querySelector('.connection-point.output');
+            if (outPoint) {
+                outPoint.addEventListener('mousedown', function(e) {
+                    e.stopPropagation();
+                    startConnect(e, id);
+                });
+            }
+            
+            const inPoint = div.querySelector('.connection-point.input');
+            if (inPoint) {
+                inPoint.addEventListener('mouseup', function(e) {
+                    e.stopPropagation();
+                    endConnect(e, id);
+                });
+            }
+            
+            // Salva referência
+            blocks.push({id: id, element: div, type: type, x: x, y: y, color: color});
+            
+            showToast(type === 'pdf' ? '📚 Bloco PDF criado!' : '📝 Bloco criado!');
+        }
+
+        function startDrag(e, block) {
+            isDragging = true;
+            selectedBlock = block;
+            const rect = block.getBoundingClientRect();
+            const canvasRect = document.getElementById('canvas').getBoundingClientRect();
+            dragOffset.x = e.clientX - rect.left;
+            dragOffset.y = e.clientY - rect.top;
+            document.addEventListener('mousemove', doDrag);
+            document.addEventListener('mouseup', stopDrag);
+        }
+
+        function doDrag(e) {
+            if (!isDragging) return;
+            const canvasRect = document.getElementById('canvas').getBoundingClientRect();
+            const x = e.clientX - canvasRect.left - dragOffset.x;
+            const y = e.clientY - canvasRect.top - dragOffset.y;
+            selectedBlock.style.left = x + 'px';
+            selectedBlock.style.top = y + 'px';
+            updateConnections();
+        }
+
+        function stopDrag() {
+            isDragging = false;
+            document.removeEventListener('mousemove', doDrag);
+            document.removeEventListener('mouseup', stopDrag);
+        }
+
+        function startConnect(e, blockId) {
+            isConnecting = true;
+            connectStart = blockId;
+            const point = e.target;
+            const rect = point.getBoundingClientRect();
+            const canvasRect = document.getElementById('canvas').getBoundingClientRect();
+            const x = rect.left - canvasRect.left + 8;
+            const y = rect.top - canvasRect.top + 8;
+            
+            tempLine = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            tempLine.setAttribute('class', 'connection-line');
+            tempLine.setAttribute('stroke-dasharray', '5,5');
+            tempLine.setAttribute('d', 'M ' + x + ' ' + y + ' L ' + x + ' ' + y);
+            document.getElementById('connections').appendChild(tempLine);
+            
+            document.addEventListener('mousemove', doConnect);
+            document.addEventListener('mouseup', cancelConnect);
+        }
+
+        function doConnect(e) {
+            if (!tempLine) return;
+            const canvasRect = document.getElementById('canvas').getBoundingClientRect();
+            const d = tempLine.getAttribute('d').split('L')[0];
+            const x = e.clientX - canvasRect.left;
+            const y = e.clientY - canvasRect.top;
+            tempLine.setAttribute('d', d + ' L ' + x + ' ' + y);
+        }
+
+        function endConnect(e, blockId) {
+            if (!isConnecting || connectStart === blockId) {
+                cancelConnect();
+                return;
+            }
+            const connId = 'conn-' + Date.now();
+            connections.push({id: connId, from: connectStart, to: blockId});
+            drawConnection(connId, connectStart, blockId);
+            showToast('🔗 Conectado!');
+            cancelConnect();
+        }
+
+        function cancelConnect() {
+            isConnecting = false;
+            connectStart = null;
+            if (tempLine) {
+                tempLine.remove();
+                tempLine = null;
+            }
+            document.removeEventListener('mousemove', doConnect);
+            document.removeEventListener('mouseup', cancelConnect);
+        }
+
+        function drawConnection(id, fromId, toId) {
+            const from = document.getElementById(fromId);
+            const to = document.getElementById(toId);
+            if (!from || !to) return;
+            
+            const fromPoint = from.querySelector('.connection-point.output');
+            const toPoint = to.querySelector('.connection-point.input');
+            if (!fromPoint || !toPoint) return;
+            
+            const canvasRect = document.getElementById('canvas').getBoundingClientRect();
+            const fRect = fromPoint.getBoundingClientRect();
+            const tRect = toPoint.getBoundingClientRect();
+            
+            const x1 = fRect.left - canvasRect.left + 8;
+            const y1 = fRect.top - canvasRect.top + 8;
+            const x2 = tRect.left - canvasRect.left + 8;
+            const y2 = tRect.top - canvasRect.top + 8;
+            
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('class', 'connection-line');
+            path.setAttribute('id', id);
+            path.setAttribute('d', 'M ' + x1 + ' ' + y1 + ' C ' + (x1+100) + ' ' + y1 + ', ' + (x2-100) + ' ' + y2 + ', ' + x2 + ' ' + y2);
+            document.getElementById('connections').appendChild(path);
+        }
+
+        function updateConnections() {
+            connections.forEach(function(c) {
+                const p = document.getElementById(c.id);
+                if (p) p.remove();
+                drawConnection(c.id, c.from, c.to);
+            });
+        }
+
+        function deleteBlock(id) {
+            const b = document.getElementById(id);
+            if (b) b.remove();
+            connections = connections.filter(function(c) {
+                if (c.from === id || c.to === id) {
+                    const p = document.getElementById(c.id);
+                    if (p) p.remove();
+                    return false;
+                }
+                return true;
+            });
+            blocks = blocks.filter(function(b) { return b.id !== id; });
+            showToast('🗑️ Removido');
+        }
+
+        function changeColor(id, e) {
+            e.stopPropagation();
+            const newColor = colors[Math.floor(Math.random() * colors.length)];
+            const block = document.getElementById(id);
+            block.style.setProperty('--block-color', newColor);
+            const points = block.querySelectorAll('.connection-point');
+            points.forEach(function(p) { p.style.background = newColor; });
+            showToast('🎨 Cor alterada!');
+        }
+
+        function loadPDF(id) {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.pdf';
+            input.onchange = function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    const uploadDivs = document.querySelectorAll('#' + id + ' .pdf-upload');
+                    if (uploadDivs.length > 0) {
+                        uploadDivs[0].innerHTML = '<div style="font-size:40px">📖</div><div style="color:#4CAF50;font-weight:600">' + file.name + '</div>';
+                    }
+                    showToast('📚 ' + file.name + ' carregado!');
+                };
+                reader.readAsDataURL(file);
+            };
+            input.click();
+        }
+
+        function saveData() {
+            const data = {
+                blocks: blocks.map(function(b) {
+                    return {
+                        id: b.id, type: b.type,
+                        x: parseInt(b.element.style.left),
+                        y: parseInt(b.element.style.top),
+                        title: b.element.querySelector('.block-title') ? b.element.querySelector('.block-title').value : '',
+                        color: b.color
+                    };
+                }),
+                connections: connections
+            };
+            localStorage.setItem('blockEditor', JSON.stringify(data));
+            showToast('💾 Salvo!');
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem('blockEditor');
+            if (!saved) { showToast('⚠️ Nada salvo'); return; }
+            const data = JSON.parse(saved);
+            clearAll(false);
+            data.blocks.forEach(function(b) { createBlock(b.type); });
+            setTimeout(function() {
+                data.connections.forEach(function(c) { drawConnection(c.id, c.from, c.to); });
+            }, 100);
+            showToast('📂 Carregado!');
+        }
+
+        function exportData() {
+            const data = localStorage.getItem('blockEditor') || '{}';
+            const blob = new Blob([data], {type: 'application/json'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'projeto.json';
+            a.click();
+            showToast('📤 Exportado!');
+        }
+
+        function importData(input) {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                localStorage.setItem('blockEditor', e.target.result);
+                loadData();
+            };
+            reader.readAsText(file);
+        }
+
+        function clearAll(showMsg) {
+            document.querySelectorAll('.block, .pdf-block').forEach(function(b) { b.remove(); });
+            document.getElementById('connections').innerHTML = '';
+            blocks = [];
+            connections = [];
+            if (showMsg !== false) showToast('🗑️ Limpo!');
+        }
+
+        // Fecha menu ao clicar fora
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.toolbar')) {
+                document.getElementById('typeMenu').classList.remove('show');
+            }
+        });
+
+        // Pan do canvas
+        let isPanning = false;
+        let panStart = {x:0,y:0};
+        let scrollStart = {x:0,y:0};
+
+        document.getElementById('workspace').addEventListener('mousedown', function(e) {
+            if (e.target.id === 'canvas' || e.target.id === 'connections') {
+                isPanning = true;
+                panStart = {x: e.clientX, y: e.clientY};
+                scrollStart = {
+                    x: document.getElementById('workspace').scrollLeft,
+                    y: document.getElementById('workspace').scrollTop
+                };
+            }
+        });
+
+        document.addEventListener('mousemove', function(e) {
+            if (!isPanning) return;
+            const dx = e.clientX - panStart.x;
+            const dy = e.clientY - panStart.y;
+            document.getElementById('workspace').scrollLeft = scrollStart.x - dx;
+            document.getElementById('workspace').scrollTop = scrollStart.y - dy;
+        });
+
+        document.addEventListener('mouseup', function() { isPanning = false; });
+
+        // Inicia com um bloco
+        window.onload = function() {
+            createBlock('text');
+        };
+    </script>
+</body>
+</html>
