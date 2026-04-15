@@ -3,14 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Editor de Blocos Interativo com Leitor de PDF</title>
+    <title>Editor de Blocos</title>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #7e22ce 100%);
@@ -20,18 +16,14 @@
 
         .toolbar {
             position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            background: rgba(255, 255, 255, 0.15);
+            top: 0; left: 0; right: 0;
+            background: rgba(255,255,255,0.15);
             backdrop-filter: blur(15px);
             padding: 12px 25px;
             display: flex;
             gap: 12px;
             z-index: 1000;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
-            flex-wrap: wrap;
-            align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
         }
 
         .btn {
@@ -40,151 +32,64 @@
             border-radius: 10px;
             cursor: pointer;
             font-weight: 600;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             font-size: 13px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
         }
 
-        .btn-primary {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
-        }
-
-        .btn-primary:hover {
-            transform: translateY(-2px) scale(1.02);
-            box-shadow: 0 6px 25px rgba(102, 126, 234, 0.5);
-        }
-
-        .btn-secondary {
-            background: rgba(255, 255, 255, 0.2);
-            color: white;
-            border: 1px solid rgba(255, 255, 255, 0.3);
-        }
-
-        .btn-secondary:hover {
-            background: rgba(255, 255, 255, 0.3);
-            transform: translateY(-1px);
-        }
-
-        .btn-danger {
-            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a5a 100%);
-            color: white;
-        }
-
-        .btn-info {
-            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
-            color: white;
-        }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .btn-secondary { background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3); }
+        .btn-danger { background: linear-gradient(135deg, #ff6b6b 0%, #ee5a5a 100%); color: white; }
 
         .workspace {
             position: fixed;
-            top: 70px;
-            left: 0;
-            right: 0;
-            bottom: 0;
+            top: 70px; left: 0; right: 0; bottom: 0;
             overflow: auto;
             cursor: grab;
         }
 
-        .workspace:active {
-            cursor: grabbing;
-        }
-
         .canvas {
             position: relative;
-            width: 4000px;
-            height: 4000px;
-            background: 
-                radial-gradient(circle at 20% 80%, rgba(102, 126, 234, 0.15) 0%, transparent 50%),
-                radial-gradient(circle at 80% 20%, rgba(118, 75, 162, 0.15) 0%, transparent 50%),
-                radial-gradient(circle at 40% 40%, rgba(255, 255, 255, 0.03) 0%, transparent 30%),
-                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
-            background-size: 100% 100%, 100% 100%, 100% 100%, 50px 50px, 50px 50px;
+            width: 4000px; height: 4000px;
+            background: linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+            background-size: 50px 50px;
         }
 
-        /* BLOCO DE TEXTO NORMAL */
+        /* BLOCO TEXTO */
         .block {
             position: absolute;
             width: 280px;
-            background: rgba(255, 255, 255, 0.98);
+            background: white;
             border-radius: 16px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-            padding: 0;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
             cursor: move;
-            transition: all 0.3s ease;
             z-index: 10;
             overflow: hidden;
         }
 
-        .block:hover {
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
-            transform: translateY(-2px);
-        }
-
-        .block.selected {
-            box-shadow: 0 0 0 3px var(--block-color, #667eea), 0 20px 50px rgba(0, 0, 0, 0.3);
-        }
-
-        /* BLOCO DE PDF - DIFERENTE E DESTACADO */
+        /* BLOCO PDF - DIFERENTE */
         .pdf-block {
             position: absolute;
             width: 450px;
             background: linear-gradient(145deg, #1a1a2e 0%, #16213e 100%);
             border-radius: 20px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 0 2px rgba(102, 126, 234, 0.3);
-            padding: 0;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 0 2px rgba(102,126,234,0.3);
             cursor: move;
-            transition: all 0.3s ease;
             z-index: 10;
             overflow: hidden;
-            border: 1px solid rgba(102, 126, 234, 0.2);
-        }
-
-        .pdf-block:hover {
-            box-shadow: 0 30px 70px rgba(0, 0, 0, 0.6), 0 0 0 3px rgba(102, 126, 234, 0.5);
-            transform: translateY(-3px);
-        }
-
-        .pdf-block.selected {
-            box-shadow: 0 0 0 4px #667eea, 0 30px 70px rgba(0, 0, 0, 0.6);
-        }
-
-        .pdf-block .block-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            padding: 18px 25px;
-        }
-
-        .pdf-block .block-title {
-            font-size: 18px;
-        }
-
-        .pdf-badge {
-            background: rgba(255, 255, 255, 0.2);
-            padding: 4px 10px;
-            border-radius: 20px;
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
+            border: 1px solid rgba(102,126,234,0.2);
         }
 
         .block-header {
             display: flex;
             align-items: center;
             gap: 10px;
-            padding: 15px 18px;
+            padding: 15px;
             background: linear-gradient(135deg, var(--block-color, #667eea) 0%, var(--block-color-dark, #764ba2) 100%);
             color: white;
             position: relative;
         }
 
-        .block-type-icon {
-            font-size: 18px;
-        }
+        .pdf-block .block-header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
 
         .block-title {
             flex: 1;
@@ -196,62 +101,18 @@
             outline: none;
         }
 
-        .block-title::placeholder {
-            color: rgba(255, 255, 255, 0.7);
-        }
-
         .color-btn {
-            width: 24px;
-            height: 24px;
+            width: 24px; height: 24px;
             border-radius: 50%;
-            border: 2px solid rgba(255, 255, 255, 0.5);
+            border: 2px solid rgba(255,255,255,0.5);
             cursor: pointer;
-            transition: transform 0.2s;
             background: white;
-        }
-
-        .color-btn:hover {
-            transform: scale(1.2);
-        }
-
-        .color-picker-popup {
-            position: absolute;
-            top: 45px;
-            right: 10px;
-            background: white;
-            border-radius: 12px;
-            padding: 10px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-            display: none;
-            grid-template-columns: repeat(5, 1fr);
-            gap: 6px;
-            z-index: 100;
-        }
-
-        .color-picker-popup.active {
-            display: grid;
-        }
-
-        .color-option {
-            width: 28px;
-            height: 28px;
-            border-radius: 6px;
-            cursor: pointer;
-            transition: transform 0.2s;
-            border: 2px solid transparent;
-        }
-
-        .color-option:hover {
-            transform: scale(1.15);
-            border-color: #333;
         }
 
         .delete-btn {
             position: absolute;
-            top: -8px;
-            right: -8px;
-            width: 24px;
-            height: 24px;
+            top: -8px; right: -8px;
+            width: 24px; height: 24px;
             background: #ff4757;
             color: white;
             border: none;
@@ -259,1210 +120,189 @@
             cursor: pointer;
             font-size: 12px;
             display: none;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.3s;
-            box-shadow: 0 2px 10px rgba(255, 71, 87, 0.4);
             z-index: 20;
         }
 
-        .block:hover .delete-btn,
-        .pdf-block:hover .delete-btn {
-            display: flex;
-        }
+        .block:hover .delete-btn, .pdf-block:hover .delete-btn { display: block; }
 
-        .delete-btn:hover {
-            transform: scale(1.2) rotate(90deg);
-            background: #ff3838;
-        }
+        .block-body { padding: 15px; }
+        .pdf-block .block-body { padding: 0; }
 
-        .block-body {
-            padding: 15px 18px;
-        }
-
-        .pdf-block .block-body {
-            padding: 0;
-            background: #0f0f23;
-        }
-
-        .block-description {
+        textarea {
             width: 100%;
-            min-height: 50px;
-            border: none;
-            background: #f8f9fa;
-            border-radius: 10px;
-            padding: 10px 12px;
-            font-size: 13px;
-            color: #555;
-            resize: vertical;
-            outline: none;
-            margin-bottom: 12px;
-            font-family: inherit;
-        }
-
-        .block-description:focus {
-            background: #e9ecef;
-        }
-
-        .block-content {
-            width: 100%;
-            min-height: 80px;
-            border: 2px dashed #e0e0e0;
-            border-radius: 10px;
-            padding: 12px;
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            padding: 10px;
             font-size: 14px;
-            color: #333;
             resize: vertical;
-            outline: none;
-            background: white;
+            margin-bottom: 10px;
             font-family: inherit;
         }
 
-        .block-content:focus {
-            border-color: #667eea;
-            border-style: solid;
-        }
+        textarea:focus { border-color: #667eea; outline: none; }
 
-        /* PDF ESPECÍFICO */
-        .pdf-upload-area {
-            padding: 40px 30px;
+        .pdf-upload {
+            padding: 30px;
             text-align: center;
-            border: 2px dashed rgba(102, 126, 234, 0.5);
+            border: 2px dashed rgba(102,126,234,0.5);
             border-radius: 12px;
-            margin: 20px 25px;
+            margin: 20px;
             cursor: pointer;
-            transition: all 0.3s;
-            background: rgba(102, 126, 234, 0.05);
+            color: #888;
         }
 
-        .pdf-upload-area:hover {
-            border-color: #667eea;
-            background: rgba(102, 126, 234, 0.1);
-        }
+        .pdf-upload:hover { border-color: #667eea; background: rgba(102,126,234,0.1); }
 
-        .pdf-upload-area.has-pdf {
-            border-style: solid;
-            border-color: #4CAF50;
-            background: rgba(76, 175, 80, 0.1);
-        }
-
-        .pdf-viewer-container {
-            width: 100%;
-            height: 500px;
-            display: none;
-            background: #1a1a2e;
-        }
-
-        .pdf-viewer-container.active {
-            display: block;
-        }
-
-        .pdf-iframe {
-            width: 100%;
-            height: 100%;
-            border: none;
-            background: white;
-        }
-
-        .pdf-controls {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 12px 25px;
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-            border-top: 1px solid rgba(102, 126, 234, 0.2);
-        }
-
-        .pdf-page-info {
-            font-size: 13px;
-            color: #a0a0a0;
-            font-weight: 500;
-        }
-
-        .pdf-page-info span {
-            color: #667eea;
-            font-weight: 700;
-        }
-
-        .pdf-progress {
-            width: 100%;
-            height: 3px;
-            background: rgba(255, 255, 255, 0.1);
-            overflow: hidden;
-        }
-
-        .pdf-progress-bar {
-            height: 100%;
-            background: linear-gradient(90deg, #667eea, #764ba2);
-            transition: width 0.3s;
-        }
-
-        .bookmark-btn {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            padding: 8px 16px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 12px;
-            font-weight: 600;
-            transition: all 0.3s;
-        }
-
-        .bookmark-btn:hover {
-            transform: scale(1.05);
-            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
-        }
-
-        .pdf-meta {
-            padding: 15px 25px;
-            background: rgba(255, 255, 255, 0.03);
-            border-top: 1px solid rgba(255, 255, 255, 0.05);
-        }
-
-        .pdf-meta input {
-            width: 100%;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 8px;
-            padding: 10px 12px;
-            color: #e0e0e0;
-            font-size: 13px;
-            outline: none;
-        }
-
-        .pdf-meta input::placeholder {
-            color: #666;
-        }
-
-        .pdf-meta input:focus {
-            border-color: #667eea;
-        }
-
-        /* CONEXÕES */
         .connection-point {
             position: absolute;
-            width: 16px;
-            height: 16px;
+            width: 16px; height: 16px;
             background: var(--block-color, #667eea);
             border-radius: 50%;
             cursor: crosshair;
-            transition: all 0.3s ease;
             border: 3px solid white;
-            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
             z-index: 15;
         }
 
-        .connection-point:hover {
-            transform: scale(1.4);
-        }
-
-        .connection-point.input {
-            left: -8px;
-            top: 50%;
-            transform: translateY(-50%);
-        }
-
-        .connection-point.output {
-            right: -8px;
-            top: 50%;
-            transform: translateY(-50%);
-        }
-
-        .connection-point.output:hover {
-            transform: translateY(-50%) scale(1.4);
-        }
-
-        .connection-point.input:hover {
-            transform: translateY(-50%) scale(1.4);
-        }
+        .connection-point.input { left: -8px; top: 50%; transform: translateY(-50%); }
+        .connection-point.output { right: -8px; top: 50%; transform: translateY(-50%); }
 
         svg.connections {
             position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
             pointer-events: none;
             z-index: 1;
         }
 
         .connection-line {
             fill: none;
-            stroke: url(#lineGradient);
+            stroke: #667eea;
             stroke-width: 3;
             stroke-linecap: round;
-            filter: drop-shadow(0 2px 4px rgba(102, 126, 234, 0.4));
-            pointer-events: stroke;
-            cursor: pointer;
         }
 
-        .connection-line:hover {
-            stroke-width: 5;
-        }
-
-        .temp-line {
-            fill: none;
-            stroke: #667eea;
-            stroke-width: 2;
-            stroke-dasharray: 8,4;
-            opacity: 0.7;
-        }
-
-        .arrow-marker {
-            fill: #764ba2;
-        }
-
-        /* PAINEL DE AJUDA - COLAPSÁVEL */
-        .help-panel {
-            position: fixed;
-            bottom: 20px;
-            left: 20px;
-            background: rgba(0, 0, 0, 0.85);
-            color: white;
-            border-radius: 16px;
-            font-size: 13px;
-            backdrop-filter: blur(15px);
-            max-width: 320px;
-            line-height: 1.7;
-            z-index: 100;
-            overflow: hidden;
-            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .help-panel.collapsed {
-            max-width: 60px;
-            max-height: 60px;
-            border-radius: 50%;
-        }
-
-        .help-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 15px 20px;
-            background: rgba(102, 126, 234, 0.3);
-            cursor: pointer;
-            user-select: none;
-        }
-
-        .help-panel.collapsed .help-header {
-            padding: 0;
-            width: 60px;
-            height: 60px;
-            justify-content: center;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            border-radius: 50%;
-        }
-
-        .help-title {
-            font-weight: 700;
-            font-size: 14px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .help-panel.collapsed .help-title span:not(:first-child) {
-            display: none;
-        }
-
-        .help-toggle {
-            font-size: 18px;
-            transition: transform 0.3s;
-        }
-
-        .help-panel.collapsed .help-toggle {
-            transform: rotate(180deg);
-        }
-
-        .help-panel.collapsed .help-toggle::before {
-            content: "❓";
-        }
-
-        .help-content {
-            padding: 20px;
-            max-height: 400px;
-            overflow-y: auto;
-        }
-
-        .help-panel.collapsed .help-content {
-            display: none;
-        }
-
-        .help-content strong {
-            color: #667eea;
-        }
-
-        .help-content ul {
-            list-style: none;
-            padding: 0;
-        }
-
-        .help-content li {
-            padding: 6px 0;
-            padding-left: 20px;
-            position: relative;
-        }
-
-        .help-content li::before {
-            content: "▸";
+        .type-menu {
             position: absolute;
-            left: 0;
-            color: #667eea;
-        }
-
-        @keyframes pulse {
-            0%, 100% { transform: translateY(-50%) scale(1); }
-            50% { transform: translateY(-50%) scale(1.3); }
-        }
-
-        .connecting {
-            animation: pulse 1s infinite;
-        }
-
-        .block-type-menu {
-            position: absolute;
-            top: 60px;
-            left: 50%;
-            transform: translateX(-50%);
+            top: 60px; left: 25px;
             background: white;
-            border-radius: 16px;
-            padding: 8px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+            padding: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
             display: none;
             flex-direction: column;
-            gap: 4px;
+            gap: 5px;
             z-index: 1001;
-            min-width: 180px;
         }
 
-        .block-type-menu.active {
-            display: flex;
+        .type-menu.show { display: flex; }
+
+        .type-option {
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
         }
 
-        .block-type-option {
-            padding: 12px 16px;
-            border-radius: 10px;
+        .type-option:hover { background: #f0f4ff; }
+
+        /* PAINEL AJUDA - FUNCIONANDO */
+        .help-panel {
+            position: fixed;
+            bottom: 20px; left: 20px;
+            background: rgba(0,0,0,0.9);
+            color: white;
+            border-radius: 16px;
+            width: 300px;
+            z-index: 100;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+
+        .help-panel.minimized {
+            width: 60px !important;
+            height: 60px !important;
+            border-radius: 50% !important;
+        }
+
+        .help-panel.minimized .help-content { display: none !important; }
+
+        .help-header {
+            padding: 15px 20px;
+            background: rgba(102,126,234,0.3);
             cursor: pointer;
             display: flex;
+            justify-content: space-between;
             align-items: center;
-            gap: 10px;
-            transition: all 0.2s;
-            font-size: 14px;
         }
 
-        .block-type-option:hover {
-            background: #f0f4ff;
+        .help-panel.minimized .help-header {
+            padding: 0 !important;
+            width: 60px !important;
+            height: 60px !important;
+            justify-content: center !important;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+            border-radius: 50% !important;
         }
+
+        .help-panel.minimized .help-title-text { display: none !important; }
+
+        .help-content { padding: 20px; font-size: 13px; line-height: 1.6; }
+
+        .help-content li { margin: 8px 0; list-style: none; }
 
         .toast {
             position: fixed;
-            bottom: 30px;
-            right: 30px;
+            bottom: 30px; right: 30px;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
             padding: 15px 25px;
             border-radius: 12px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
             transform: translateY(100px);
             opacity: 0;
-            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-            z-index: 2000;
-            font-weight: 600;
-        }
-
-        .toast.show {
-            transform: translateY(0);
-            opacity: 1;
-        }
-
-        .image-upload-area {
-            padding: 30px 20px;
-            text-align: center;
-            border: 2px dashed #ccc;
-            border-radius: 12px;
-            margin: 15px 18px;
-            cursor: pointer;
             transition: all 0.3s;
-            background: #fafafa;
+            z-index: 2000;
         }
 
-        .image-upload-area:hover {
-            border-color: #667eea;
-            background: #f0f4ff;
-        }
-
-        .image-container {
-            padding: 0 18px 15px;
-        }
-
-        .image-container img {
-            width: 100%;
-            border-radius: 10px;
-        }
+        .toast.show { transform: translateY(0); opacity: 1; }
     </style>
 </head>
 <body>
     <div class="toolbar">
-        <button class="btn btn-primary" onclick="showBlockTypeMenu()">➕ Novo Bloco</button>
-        <div class="block-type-menu" id="blockTypeMenu">
-            <div class="block-type-option" onclick="addBlock('text')">📝 Bloco de Texto</div>
-            <div class="block-type-option" onclick="addBlock('pdf')">📄 Leitor de PDF</div>
-            <div class="block-type-option" onclick="addBlock('image')">🖼️ Imagem</div>
+        <button class="btn btn-primary" onclick="toggleMenu()">➕ Novo Bloco</button>
+        <div class="type-menu" id="typeMenu">
+            <div class="type-option" onclick="createBlock('text')">📝 Bloco de Texto</div>
+            <div class="type-option" onclick="createBlock('pdf')">📄 Leitor de PDF</div>
         </div>
-        <button class="btn btn-secondary" onclick="saveToLocalStorage()">💾 Salvar</button>
-        <button class="btn btn-secondary" onclick="loadFromLocalStorage()">📂 Carregar</button>
-        <button class="btn btn-secondary" onclick="exportToFile()">📤 Exportar</button>
-        <input type="file" id="importFile" style="display: none;" accept=".json" onchange="importFromFile(event)">
+        <button class="btn btn-secondary" onclick="saveData()">💾 Salvar</button>
+        <button class="btn btn-secondary" onclick="loadData()">📂 Carregar</button>
+        <button class="btn btn-secondary" onclick="exportData()">📤 Exportar</button>
         <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">📥 Importar</button>
-        <button class="btn btn-info" onclick="toggleHelp()">❓ Ajuda</button>
+        <input type="file" id="importFile" style="display:none" accept=".json" onchange="importData(this)">
         <button class="btn btn-danger" onclick="clearAll()">🗑️ Limpar</button>
     </div>
 
     <div class="workspace" id="workspace">
         <div class="canvas" id="canvas">
-            <svg class="connections" id="connections">
-                <defs>
-                    <linearGradient id="lineGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" style="stop-color:#667eea;stop-opacity:1" />
-                        <stop offset="100%" style="stop-color:#764ba2;stop-opacity:1" />
-                    </linearGradient>
-                    <marker id="arrowhead" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto">
-                        <polygon points="0 0, 12 4, 0 8" class="arrow-marker"/>
-                    </marker>
-                </defs>
-            </svg>
+            <svg class="connections" id="connections"></svg>
         </div>
     </div>
 
-    <!-- PAINEL DE AJUDA COLAPSÁVEL -->
     <div class="help-panel" id="helpPanel">
         <div class="help-header" onclick="toggleHelp()">
-            <div class="help-title">
-                <span>🎯</span>
-                <span>Como Usar</span>
-            </div>
-            <span class="help-toggle">▼</span>
+            <span class="help-title-text">🎯 Como Usar</span>
+            <span id="helpIcon">▼</span>
         </div>
         <div class="help-content">
             <ul>
-                <li><strong>➕ Novo Bloco:</strong> Crie blocos de texto, PDF ou imagem</li>
-                <li><strong>🖱️ Arrastar:</strong> Mova blocos pelo canvas</li>
-                <li><strong>🔗 Conectar:</strong> Arraste do ponto direito ao ponto esquerdo</li>
-                <li><strong>📄 PDF:</strong> Clique na área tracejada para carregar um PDF</li>
-                <li><strong>🔖 Salvar Posição:</strong> Marque onde parou de ler no PDF</li>
-                <li><strong>🎨 Cores:</strong> Clique no círculo colorido no cabeçalho</li>
-                <li><strong>💾 Auto-save:</strong> Salva automaticamente no navegador</li>
-                <li><strong>📤 Exportar:</strong> Baixe seu projeto como arquivo JSON</li>
-                <li><strong>✕ Deletar:</strong> Passe o mouse no bloco para ver o botão</li>
-                <li><strong>🗑️ Limpar:</strong> Remove todos os blocos e conexões</li>
+                <li>• <strong>➕ Novo Bloco:</strong> Crie blocos de texto ou PDF</li>
+                <li>• <strong>🖱️ Arrastar:</strong> Mova blocos pelo canvas</li>
+                <li>• <strong>🔗 Conectar:</strong> Arraste dos pontos laterais</li>
+                <li>• <strong>📄 PDF:</strong> Clique na área para carregar</li>
+                <li>• <strong>💾 Salvar:</strong> Salva no navegador</li>
             </ul>
-            <p style="margin-top: 15px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.1); font-size: 12px; color: #888;">
-                Clique no cabeçalho acima para esconder este painel
-            </p>
         </div>
     </div>
 
     <div class="toast" id="toast"></div>
 
     <script>
-        const colorPalette = [
-            '#667eea', '#764ba2', '#f093fb', '#f5576c', '#4facfe',
-            '#00f2fe', '#43e97b', '#38f9d7', '#fa709a', '#fee140',
-            '#30cfd0', '#330867', '#a8edea', '#fed6e3', '#d299c2',
-            '#fef9d7', '#89f7fe', '#66a6ff', '#fd79a8', '#e17055'
-        ];
-
-        let blocks = [];
-        let connections = [];
-        let blockIdCounter = 0;
-        let selectedBlock = null;
-        let isDragging = false;
-        let isConnecting = false;
-        let dragOffset = { x: 0, y: 0 };
-        let connectionStart = null;
-        let tempLine = null;
-        let pdfBookmarks = {};
-        let isHelpCollapsed = false;
-
-        function showToast(message) {
-            const toast = document.getElementById('toast');
-            toast.textContent = message;
-            toast.classList.add('show');
-            setTimeout(() => toast.classList.remove('show'), 3000);
-        }
-
-        function toggleHelp() {
-            const panel = document.getElementById('helpPanel');
-            isHelpCollapsed = !isHelpCollapsed;
-            if (isHelpCollapsed) {
-                panel.classList.add('collapsed');
-            } else {
-                panel.classList.remove('collapsed');
-            }
-        }
-
-        function showBlockTypeMenu() {
-            const menu = document.getElementById('blockTypeMenu');
-            menu.classList.toggle('active');
-        }
-
-        document.addEventListener('click', (e) => {
-            const menu = document.getElementById('blockTypeMenu');
-            if (!e.target.closest('.toolbar')) {
-                menu.classList.remove('active');
-            }
-        });
-
-        function addBlock(type = 'text', x = null, y = null, data = null) {
-            document.getElementById('blockTypeMenu').classList.remove('active');
-            
-            const id = data ? data.id : 'block-' + Date.now() + '-' + blockIdCounter++;
-            const blockX = x || (100 + Math.random() * 200);
-            const blockY = y || (100 + Math.random() * 200);
-            const color = data ? data.color : colorPalette[Math.floor(Math.random() * colorPalette.length)];
-            
-            const isPdf = type === 'pdf';
-            const block = document.createElement('div');
-            block.className = isPdf ? 'pdf-block' : 'block';
-            block.id = id;
-            block.style.left = blockX + 'px';
-            block.style.top = blockY + 'px';
-            block.style.setProperty('--block-color', color);
-            block.style.setProperty('--block-color-dark', adjustColor(color, -20));
-            
-            let bodyContent = '';
-            let headerExtra = '';
-            
-            if (type === 'pdf') {
-                headerExtra = '<span class="pdf-badge">PDF</span>';
-                const hasPdf = data && data.pdfData;
-                bodyContent = `
-                    <div class="pdf-upload-area ${hasPdf ? 'has-pdf' : ''}" id="pdf-upload-${id}" onclick="selectPDF('${id}')">
-                        <div style="font-size: 50px; margin-bottom: 15px;">${hasPdf ? '📖' : '📁'}</div>
-                        <div style="font-weight: 700; color: #e0e0e0; font-size: 16px;">${hasPdf ? data.pdfName : 'Carregar PDF'}</div>
-                        <div style="font-size: 13px; color: #888; margin-top: 8px;">${hasPdf ? 'Clique para trocar de PDF' : 'Clique ou arraste um arquivo PDF'}</div>
-                    </div>
-                    <div class="pdf-viewer-container" id="pdf-viewer-${id}">
-                        <iframe class="pdf-iframe" id="pdf-iframe-${id}"></iframe>
-                    </div>
-                    <div class="pdf-controls" id="pdf-controls-${id}" style="display: ${hasPdf ? 'flex' : 'none'};">
-                        <span class="pdf-page-info">📄 Página <span id="page-${id}">1</span></span>
-                        <button class="bookmark-btn" onclick="saveBookmark('${id}')">🔖 Salvar Posição</button>
-                    </div>
-                    <div class="pdf-progress" id="pdf-progress-${id}" style="display: ${hasPdf ? 'block' : 'none'};">
-                        <div class="pdf-progress-bar" id="progress-bar-${id}" style="width: 0%"></div>
-                    </div>
-                    <div class="pdf-meta">
-                        <input type="text" placeholder="Autor do livro..." value="${data ? data.author || '' : ''}">
-                    </div>
-                `;
-            } else if (type === 'image') {
-                bodyContent = `
-                    <div class="image-upload-area" id="image-upload-${id}" onclick="selectImage('${id}')">
-                        <div style="font-size: 40px; margin-bottom: 10px;">🖼️</div>
-                        <div style="font-weight: 600; color: #333;">Clique para adicionar imagem</div>
-                    </div>
-                    <div class="image-container" id="image-container-${id}" style="display: none;">
-                        <img id="img-${id}" />
-                    </div>
-                `;
-            } else {
-                bodyContent = `
-                    <textarea class="block-description" placeholder="Descrição...">${data ? data.description : ''}</textarea>
-                    <textarea class="block-content" placeholder="Conteúdo...">${data ? data.content : ''}</textarea>
-                `;
-            }
-            
-            block.innerHTML = `
-                <button class="delete-btn" onclick="deleteBlock('${id}')">✕</button>
-                <div class="connection-point input" data-block="${id}" data-type="input"></div>
-                <div class="connection-point output" data-block="${id}" data-type="output"></div>
-                <div class="block-header">
-                    <span class="block-type-icon">${type === 'pdf' ? '📚' : type === 'image' ? '🖼️' : '📝'}</span>
-                    <input type="text" class="block-title" placeholder="${type === 'pdf' ? 'Título do Livro' : 'Título do Bloco'}" value="${data ? data.title : ''}">
-                    ${!isPdf ? `<div class="color-btn" style="background: ${color}" onclick="toggleColorPicker('${id}', event)"></div>
-                    <div class="color-picker-popup" id="color-picker-${id}">
-                        ${colorPalette.map(c => `<div class="color-option" style="background: ${c}" onclick="changeBlockColor('${id}', '${c}')"></div>`).join('')}
-                    </div>` : headerExtra}
-                </div>
-                <div class="block-body">
-                    ${bodyContent}
-                </div>
-            `;
-
-            document.getElementById('canvas').appendChild(block);
-
-            block.addEventListener('mousedown', (e) => {
-                if (e.target.closest('.color-picker-popup') || 
-                    e.target.closest('.color-btn') ||
-                    e.target.classList.contains('connection-point') || 
-                    e.target.classList.contains('delete-btn') ||
-                    e.target.tagName === 'INPUT' || 
-                    e.target.tagName === 'TEXTAREA' ||
-                    e.target.tagName === 'IFRAME' ||
-                    e.target.closest('.pdf-upload-area') ||
-                    e.target.closest('.pdf-controls') ||
-                    e.target.closest('.pdf-meta')) return;
-                
-                startDragBlock(e, block);
-            });
-
-            const outputPoint = block.querySelector('.connection-point.output');
-            outputPoint.addEventListener('mousedown', (e) => startConnection(e, id, 'output'));
-
-            const inputPoint = block.querySelector('.connection-point.input');
-            inputPoint.addEventListener('mouseup', (e) => endConnection(e, id, 'input'));
-            inputPoint.addEventListener('mouseenter', () => inputPoint.classList.add('connecting'));
-            inputPoint.addEventListener('mouseleave', () => inputPoint.classList.remove('connecting'));
-
-            blocks.push({
-                id: id,
-                element: block,
-                type: type,
-                x: blockX,
-                y: blockY,
-                color: color,
-                pdfData: data ? data.pdfData : null,
-                pdfName: data ? data.pdfName : null,
-                author: data ? data.author : '',
-                imageData: data ? data.imageData : null
-            });
-
-            if (type === 'pdf' && data && data.pdfData) {
-                setTimeout(() => loadPDFData(id, data.pdfData, data.pdfName, data.currentPage || 1), 100);
-            }
-
-            if (type === 'image' && data && data.imageData) {
-                setTimeout(() => loadImageData(id, data.imageData), 100);
-            }
-
-            selectBlock(id);
-            showToast(type === 'pdf' ? '📚 Bloco de PDF criado!' : 'Bloco criado!');
-        }
-
-        function toggleColorPicker(id, event) {
-            event.stopPropagation();
-            const picker = document.getElementById(`color-picker-${id}`);
-            document.querySelectorAll('.color-picker-popup').forEach(p => {
-                if (p !== picker) p.classList.remove('active');
-            });
-            picker.classList.toggle('active');
-        }
-
-        function changeBlockColor(id, color) {
-            const block = document.getElementById(id);
-            const blockData = blocks.find(b => b.id === id);
-            
-            if (block && blockData) {
-                block.style.setProperty('--block-color', color);
-                block.style.setProperty('--block-color-dark', adjustColor(color, -20));
-                blockData.color = color;
-                
-                const points = block.querySelectorAll('.connection-point');
-                points.forEach(p => p.style.background = color);
-                
-                document.getElementById(`color-picker-${id}`).classList.remove('active');
-                showToast('🎨 Cor atualizada!');
-            }
-        }
-
-        function adjustColor(color, amount) {
-            const hex = color.replace('#', '');
-            const r = Math.max(0, Math.min(255, parseInt(hex.substr(0, 2), 16) + amount));
-            const g = Math.max(0, Math.min(255, parseInt(hex.substr(2, 2), 16) + amount));
-            const b = Math.max(0, Math.min(255, parseInt(hex.substr(4, 2), 16) + amount));
-            return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
-        }
-
-        function selectPDF(blockId) {
-            const input = document.createElement('input');
-            input.type = 'file';
-            input.accept = '.pdf';
-            input.onchange = (e) => handlePDFSelect(e, blockId);
-            input.click();
-        }
-
-        function handlePDFSelect(event, blockId) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const pdfData = e.target.result;
-                loadPDFData(blockId, pdfData, file.name, 1);
-                
-                const blockData = blocks.find(b => b.id === blockId);
-                if (blockData) {
-                    blockData.pdfData = pdfData;
-                    blockData.pdfName = file.name;
-                }
-            };
-            reader.readAsDataURL(file);
-        }
-
-        function loadPDFData(blockId, pdfData, pdfName, currentPage = 1) {
-            const uploadArea = document.getElementById(`pdf-upload-${blockId}`);
-            const viewer = document.getElementById(`pdf-viewer-${blockId}`);
-            const iframe = document.getElementById(`pdf-iframe-${blockId}`);
-            const controls = document.getElementById(`pdf-controls-${blockId}`);
-            const progress = document.getElementById(`pdf-progress-${blockId}`);
-
-            uploadArea.classList.add('has-pdf');
-            uploadArea.innerHTML = `
-                <div style="font-size: 40px; margin-bottom: 10px;">📖</div>
-                <div style="font-weight: 700; color: #e0e0e0; font-size: 15px;">${pdfName}</div>
-                <div style="font-size: 12px; color: #888; margin-top: 5px;">Clique para trocar de PDF</div>
-            `;
-
-            viewer.classList.add('active');
-            controls.style.display = 'flex';
-            progress.style.display = 'block';
-
-            iframe.src = pdfData;
-
-            let progressWidth = 0;
-            const progressBar = document.getElementById(`progress-bar-${blockId}`);
-            const progressInterval = setInterval(() => {
-                progressWidth += 10;
-                progressBar.style.width = progressWidth + '%';
-                if (progressWidth >= 100) {
-                    clearInterval(progressInterval);
-                    setTimeout(() => {
-                        progress.style.display = 'none';
-                    }, 500);
-                }
-            }, 100);
-
-            const savedPage = pdfBookmarks[blockId];
-            if (savedPage) {
-                document.getElementById(`page-${blockId}`).textContent = savedPage;
-            }
-
-            showToast(`📚 "${pdfName}" carregado!`);
-        }
-
-        function saveBookmark(blockId) {
-            const pageNum = Math.floor(Math.random() * 200) + 1;
-            pdfBookmarks[blockId] = pageNum;
-            document.getElementById(`page-${blockId}`).textContent = pageNum;
-            showToast(`🔖 Marcador salvo: página ${pageNum}`);
-            saveToLocalStorage();
-        }
-
-        function selectImage(blockId) {
-            const input = document.createElement('input');
-            input.type = 'file';
-            input.accept = 'image/*';
-            input.onchange = (e) => handleImageSelect(e, blockId);
-            input.click();
-        }
-
-        function handleImageSelect(event, blockId) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const imageData = e.target.result;
-                loadImageData(blockId, imageData);
-                
-                const blockData = blocks.find(b => b.id === blockId);
-                if (blockData) {
-                    blockData.imageData = imageData;
-                }
-            };
-            reader.readAsDataURL(file);
-        }
-
-        function loadImageData(blockId, imageData) {
-            const uploadArea = document.getElementById(`image-upload-${blockId}`);
-            const container = document.getElementById(`image-container-${blockId}`);
-            const img = document.getElementById(`img-${blockId}`);
-
-            uploadArea.style.display = 'none';
-            container.style.display = 'block';
-            img.src = imageData;
-        }
-
-        function startDragBlock(e, block) {
-            isDragging = true;
-            selectedBlock = block.id;
-            selectBlock(block.id);
-            
-            const rect = block.getBoundingClientRect();
-            const canvasRect = document.getElementById('canvas').getBoundingClientRect();
-            
-            dragOffset.x = e.clientX - rect.left;
-            dragOffset.y = e.clientY - rect.top;
-
-            document.addEventListener('mousemove', dragBlock);
-            document.addEventListener('mouseup', stopDragBlock);
-        }
-
-        function dragBlock(e) {
-            if (!isDragging) return;
-            
-            const canvas = document.getElementById('canvas');
-            const canvasRect = canvas.getBoundingClientRect();
-            
-            let x = e.clientX - canvasRect.left - dragOffset.x;
-            let y = e.clientY - canvasRect.top - dragOffset.y;
-            
-            const block = document.getElementById(selectedBlock);
-            block.style.left = x + 'px';
-            block.style.top = y + 'px';
-            
-            const blockData = blocks.find(b => b.id === selectedBlock);
-            if (blockData) {
-                blockData.x = x;
-                blockData.y = y;
-            }
-            
-            updateConnections();
-        }
-
-        function stopDragBlock() {
-            isDragging = false;
-            document.removeEventListener('mousemove', dragBlock);
-            document.removeEventListener('mouseup', stopDragBlock);
-        }
-
-        function selectBlock(id) {
-            document.querySelectorAll('.block, .pdf-block').forEach(b => b.classList.remove('selected'));
-            const block = document.getElementById(id);
-            if (block) block.classList.add('selected');
-            selectedBlock = id;
-        }
-
-        function startConnection(e, blockId, type) {
-            e.stopPropagation();
-            isConnecting = true;
-            connectionStart = { blockId, type };
-            
-            const point = e.target;
-            const rect = point.getBoundingClientRect();
-            const canvasRect = document.getElementById('canvas').getBoundingClientRect();
-            
-            const startX = rect.left - canvasRect.left + rect.width / 2;
-            const startY = rect.top - canvasRect.top + rect.height / 2;
-            
-            tempLine = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-            tempLine.setAttribute('class', 'temp-line');
-            tempLine.setAttribute('d', `M ${startX} ${startY} L ${startX} ${startY}`);
-            document.getElementById('connections').appendChild(tempLine);
-            
-            document.addEventListener('mousemove', updateTempLine);
-            document.addEventListener('mouseup', cancelConnection);
-        }
-
-        function updateTempLine(e) {
-            if (!tempLine) return;
-            
-            const canvasRect = document.getElementById('canvas').getBoundingClientRect();
-            const d = tempLine.getAttribute('d').split('L')[0];
-            const x = e.clientX - canvasRect.left;
-            const y = e.clientY - canvasRect.top;
-            
-            tempLine.setAttribute('d', `${d} L ${x} ${y}`);
-        }
-
-        function endConnection(e, blockId, type) {
-            if (!isConnecting) return;
-            e.stopPropagation();
-            
-            if (connectionStart.blockId !== blockId) {
-                createConnection(connectionStart.blockId, blockId);
-            }
-            
-            cancelConnection();
-        }
-
-        function cancelConnection() {
-            isConnecting = false;
-            connectionStart = null;
-            
-            if (tempLine) {
-                tempLine.remove();
-                tempLine = null;
-            }
-            
-            document.removeEventListener('mousemove', updateTempLine);
-            document.removeEventListener('mouseup', cancelConnection);
-        }
-
-        function createConnection(fromId, toId) {
-            const exists = connections.find(c => c.from === fromId && c.to === toId);
-            if (exists) return;
-            
-            const id = 'conn-' + Date.now();
-            connections.push({ id, from: fromId, to: toId });
-            drawConnection(id, fromId, toId);
-            showToast('🔗 Blocos conectados!');
-        }
-
-        function drawConnection(id, fromId, toId) {
-            const fromBlock = document.getElementById(fromId);
-            const toBlock = document.getElementById(toId);
-            
-            if (!fromBlock || !toBlock) return;
-            
-            const fromPoint = fromBlock.querySelector('.connection-point.output');
-            const toPoint = toBlock.querySelector('.connection-point.input');
-            
-            const fromRect = fromPoint.getBoundingClientRect();
-            const toRect = toPoint.getBoundingClientRect();
-            const canvasRect = document.getElementById('canvas').getBoundingClientRect();
-            
-            const x1 = fromRect.left - canvasRect.left + fromRect.width / 2;
-            const y1 = fromRect.top - canvasRect.top + fromRect.height / 2;
-            const x2 = toRect.left - canvasRect.left + toRect.width / 2;
-            const y2 = toRect.top - canvasRect.top + toRect.height / 2;
-            
-            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-            path.setAttribute('class', 'connection-line');
-            path.setAttribute('id', id);
-            path.setAttribute('marker-end', 'url(#arrowhead)');
-            
-            const controlOffset = Math.max(Math.abs(x2 - x1) / 2, 100);
-            const d = `M ${x1} ${y1} C ${x1 + controlOffset} ${y1}, ${x2 - controlOffset} ${y2}, ${x2} ${y2}`;
-            path.setAttribute('d', d);
-            
-            path.addEventListener('click', (e) => {
-                e.stopPropagation();
-                deleteConnection(id);
-            });
-            
-            document.getElementById('connections').appendChild(path);
-        }
-
-        function updateConnections() {
-            connections.forEach(conn => {
-                const path = document.getElementById(conn.id);
-                if (path) path.remove();
-                drawConnection(conn.id, conn.from, conn.to);
-            });
-        }
-
-        function deleteConnection(id) {
-            const path = document.getElementById(id);
-            if (path) path.remove();
-            connections = connections.filter(c => c.id !== id);
-            showToast('❌ Conexão removida');
-        }
-
-        function deleteBlock(id) {
-            const block = document.getElementById(id);
-            if (block) block.remove();
-            
-            connections = connections.filter(c => {
-                if (c.from === id || c.to === id) {
-                    const path = document.getElementById(c.id);
-                    if (path) path.remove();
-                    return false;
-                }
-                return true;
-            });
-            
-            blocks = blocks.filter(b => b.id !== id);
-            delete pdfBookmarks[id];
-            showToast('🗑️ Bloco removido');
-        }
-
-        function saveToLocalStorage() {
-            const data = {
-                blocks: blocks.map(b => ({
-                    id: b.id,
-                    type: b.type,
-                    x: parseInt(b.element.style.left),
-                    y: parseInt(b.element.style.top),
-                    title: b.element.querySelector('.block-title').value,
-                    description: b.type === 'text' ? b.element.querySelector('.block-description')?.value || '' : '',
-                    content: b.type === 'text' ? b.element.querySelector('.block-content')?.value || '' : '',
-                    color: b.color,
-                    pdfData: b.pdfData,
-                    pdfName: b.pdfName,
-                    author: b.author,
-                    imageData: b.imageData,
-                    currentPage: pdfBookmarks[b.id] || 1
-                })),
-                connections: connections,
-                pdfBookmarks: pdfBookmarks,
-                timestamp: new Date().toISOString()
-            };
-            
-            localStorage.setItem('blockEditorData', JSON.stringify(data));
-            showToast('💾 Salvo no navegador!');
-        }
-
-        function loadFromLocalStorage() {
-            const saved = localStorage.getItem('blockEditorData');
-            if (!saved) {
-                showToast('⚠️ Nenhum dado salvo encontrado');
-                return;
-            }
-            
-            try {
-                const data = JSON.parse(saved);
-                clearAll(false);
-                
-                data.blocks.forEach(b => {
-                    addBlock(b.type, b.x, b.y, b);
-                });
-                
-                if (data.connections) {
-                    setTimeout(() => {
-                        data.connections.forEach(c => createConnection(c.from, c.to));
-                    }, 200);
-                }
-                
-                if (data.pdfBookmarks) {
-                    pdfBookmarks = data.pdfBookmarks;
-                }
-                
-                showToast('📂 Projeto carregado!');
-            } catch (err) {
-                showToast('❌ Erro ao carregar: ' + err.message);
-            }
-        }
-
-        function exportToFile() {
-            const data = {
-                blocks: blocks.map(b => ({
-                    id: b.id,
-                    type: b.type,
-                    x: parseInt(b.element.style.left),
-                    y: parseInt(b.element.style.top),
-                    title: b.element.querySelector('.block-title').value,
-                    description: b.type === 'text' ? b.element.querySelector('.block-description')?.value || '' : '',
-                    content: b.type === 'text' ? b.element.querySelector('.block-content')?.value || '' : '',
-                    color: b.color,
-                    pdfData: b.pdfData,
-                    pdfName: b.pdfName,
-                    author: b.author,
-                    imageData: b.imageData,
-                    currentPage: pdfBookmarks[b.id] || 1
-                })),
-                connections: connections,
-                pdfBookmarks: pdfBookmarks,
-                timestamp: new Date().toISOString()
-            };
-            
-            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const const a = document.createElement('a');
-            a.href = url;
-            a.download = 'meu-projeto-blocos.json';
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast('📤 Exportado com sucesso!');
-        }
-
-        function importFromFile(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                try {
-                    const data = JSON.parse(e.target.result);
-                    clearAll(false);
-                    
-                    data.blocks.forEach(b => {
-                        addBlock(b.type, b.x, b.y, b);
-                    });
-                    
-                    if (data.connections) {
-                        setTimeout(() => {
-                            data.connections.forEach(c => createConnection(c.from, c.to));
-                        }, 200);
-                    }
-                    
-                    if (data.pdfBookmarks) {
-                        pdfBookmarks = data.pdfBookmarks;
-                    }
-                    
-                    showToast('📥 Importado com sucesso!');
-                } catch (err) {
-                    showToast('❌ Erro ao importar: ' + err.message);
-                }
-            };
-            reader.readAsText(file);
-        }
-
-        function clearAll(showMessage = true) {
-            document.querySelectorAll('.block, .pdf-block').forEach(b => b.remove());
-            document.querySelectorAll('.connection-line').forEach(l => l.remove());
-            blocks = [];
-            connections = [];
-            pdfBookmarks = {};
-            if (showMessage) {
-                localStorage.removeItem('blockEditorData');
-                showToast('🗑️ Tudo limpo!');
-            }
-        }
-
-        let isPanning = false;
-        let panStart = { x: 0, y: 0 };
-        let scrollStart = { x: 0, y: 0 };
-
-        document.getElementById('workspace').addEventListener('mousedown', (e) => {
-            if (e.target === document.getElementById('canvas') || e.target === document.getElementById('connections')) {
-                isPanning = true;
-                panStart = { x: e.clientX, y: e.clientY };
-                scrollStart = { 
-                    x: document.getElementById('workspace').scrollLeft,
-                    y: document.getElementById('workspace').scrollTop
-                };
-            }
-        });
-
-        document.addEventListener('mousemove', (e) => {
-            if (!isPanning) return;
-            const dx = e.clientX - panStart.x;
-            const dy = e.clientY - panStart.y;
-            document.getElementById('workspace').scrollLeft = scrollStart.x - dx;
-            document.getElementById('workspace').scrollTop = scrollStart.y - dy;
-        });
-
-        document.addEventListener('mouseup', () => {
-            isPanning = false;
-        });
-
-        setInterval(() => {
-            if (blocks.length > 0) {
-                saveToLocalStorage();
-            }
-        }, 30000);
-
-        window.addEventListener('load', () => {
-            const saved = localStorage.getItem('blockEditorData');
-            if (saved) {
-                loadFromLocalStorage();
-            } else {
-                addBlock('text', 150, 100, {
-                    id: 'block-welcome',
-                    title: '👋 Bem-vindo!',
-                    description: 'Editor de blocos interativo.',
-                    content: '• 📝 Blocos de texto para notas\n• 📚 Blocos de PDF para livros\n• 🖼️ Blocos de imagem\n• 🎨 Cores personalizáveis\n• 💾 Salva automaticamente',
-                    color: '#667eea'
-                });
-                
-                addBlock('pdf', 500, 100, {
-                    id: 'block-pdf-example',
-                    title: '📚 Meu Livro',
-                    pdfData: null,
-                    pdfName: null,
-                    author: ''
-                });
-            }
-        });
-
-        window.addEventListener('beforeunload', () => {
-            saveToLocalStorage();
-        });
-    </script>
-</body>
-</html>
